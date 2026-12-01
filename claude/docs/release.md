@@ -5,9 +5,9 @@ user-facing install steps are in `README.md` (*Install*).
 
 Releases so far:
 
-| Tag | Date | Commit built | Assets |
+| Tag | Date | Assets | Published |
 |---|---|---|---|
-| `v1.0` | 2026-12-01 | the commit the tag points to | `.deb`, Linux tarball, Android APK |
+| `v1.0` | 2026-12-01 | `.deb`, Linux tarball, Android APK | by the user, from files built in a cloud session (§4) |
 
 ## 1. Assets
 
@@ -83,18 +83,21 @@ remove that; the user has not chosen one yet.
 
 ## 4. Publishing
 
-With `gh api` (the only `gh` command that works in cloud sessions):
+Cloud sessions may not create releases: `POST repos/FlogFr/meredsp206/releases`
+answers HTTP 403, *Creating, editing, or deleting releases is not permitted
+for this session type*. Do not work around it. The session sends the three
+files and the release notes to the user, who publishes them from their
+computer, either with the GitHub CLI:
 
 ```bash
-gh api repos/FlogFr/meredsp206/releases -f tag_name=v1.0 -f target_commitish=<sha> \
-  -f name="meredsp206 1.0" -F body=@notes.md
+gh release create v1.0 --repo FlogFr/meredsp206 --target <commit> --title "meredsp206 1.0" \
+  --notes-file release-notes-v1.0.md meredsp206_1.0.0_amd64.deb \
+  meredsp206-1.0.0-linux-x86_64.tar.gz meredsp206-1.0.0-android.apk
 ```
 
-```bash
-curl -sS -H "Authorization: Bearer $(gh auth token)" -H "Content-Type: application/octet-stream" \
-  --data-binary @dist/<file> "https://uploads.github.com/repos/FlogFr/meredsp206/releases/<id>/assets?name=<file>"
-```
+or on github.com: *Releases → Draft a new release*, new tag `v1.0` on the
+release commit, paste the notes, drop the three files on *Attach binaries*.
 
-The release notes repeat the install steps of `README.md` and list what was
+The release notes repeat the install steps of `README.md`, list what was
 tested (simulated unit, real unit over USB and the direct cable, never on a
-phone yet).
+phone yet) and give the SHA-256 of each file.
