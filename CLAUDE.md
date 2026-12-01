@@ -39,6 +39,11 @@ loaded U01 on the unit. Fixed from the original editor's state machine
 the app read back the wrong name (`0x29` counts U01 from 0); fixed the same day,
 and the corrected read-back was confirmed over the cable on 2026-12-01.
 
+Release v1.0 (2026-12-01): version 1.0.0 (Rust workspace and Android
+`versionName`), published as the GitHub release `v1.0` with a `.deb`, a Linux
+tarball and the debug APK, see [claude/docs/release.md](claude/docs/release.md).
+Install steps for users are in `README.md` (*Install*).
+
 Android app (2026-11-17): first version written, see [claude/docs/android.md](claude/docs/android.md).
 `android/core` is a Kotlin port of `dsp206-proto`, `dsp206-link` and the GTK model,
 tested on the JVM with the same captures; `android/app` is the Compose UI (device,
@@ -95,6 +100,8 @@ pass against the simulated unit. Not yet tried on a phone or on the real unit.
   tools, what remains.
 - [claude/docs/android.md](claude/docs/android.md): Android app: layout, why a
   Kotlin port, build and test, phone behaviour, Google Play checklist.
+- [claude/docs/release.md](claude/docs/release.md): release packages (`.deb`,
+  tarball, APK), their build environment and how to publish a GitHub release.
 
 ## Repository layout
 
@@ -110,6 +117,7 @@ pass against the simulated unit. Not yet tried on a phone or on the real unit.
 | `data/udev/` | udev rule giving the logged-in user access to the USB unit (`/dev/hidrawN`) |
 | `data/` | Desktop entry `org.meredsp206.Editor.desktop` and app icon `icons/hicolor/` (installed by `make install`) |
 | `tools/icon/` | `make_icons.py`: the app icon drawn once, written for Linux, Android and the Play Store |
+| `tools/release/` | `package_linux.py` (`.deb` and tarball from `target/release`) and the tarball's `install.sh` |
 | `android/store/` | Google Play listing assets (512 px icon) |
 | `tools/probe/` | Read-only device dump tool (`dsp206_dump.py`), Ethernet module traffic watch (`module_watch.py`) |
 | `tools/re/` | Reverse-engineering scripts and `captures/` (real frames, used as test vectors) |
@@ -159,6 +167,8 @@ make android-core   # Kotlin core tests on the JVM (JDK 17+)
 make android-check  # + Robolectric UI tests and Android lint (needs the Android SDK)
 make android-apk    # debug APK: android/app/build/outputs/apk/debug/app-debug.apk
 make icons          # regenerate every app icon from tools/icon/make_icons.py
+make dist-linux     # dist/: .deb and tarball from target/release (needs dpkg-dev, libadwaita >= 1.6 to build)
+make dist-android   # dist/meredsp206-<version>-android.apk (debug APK)
 sudo make install PREFIX=/usr/local   # after cargo build --release: binaries, desktop entry, icon
 ```
 

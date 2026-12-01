@@ -6,6 +6,9 @@
 # Rust
 /target/
 
+# Release packages (make dist-linux, make dist-android)
+/dist/
+
 # Python
 __pycache__/
 *.pyc

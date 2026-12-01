@@ -2,7 +2,7 @@
 
 PYTHON ?= python3
 
-.PHONY: check test test-rust test-python lint fmt design icons install uninstall android-core android-check android-apk
+.PHONY: check test test-rust test-python lint fmt design icons install uninstall android-core android-check android-apk dist-linux dist-android
 
 check: lint test
 
@@ -65,3 +65,15 @@ android-check:
 
 android-apk:
 	$(GRADLE) :app:assembleDebug
+
+# Release packages in dist/ (claude/docs/release.md). dist-linux packs the
+# binaries of $(RELEASE_DIR) (build them first: cargo build --release) into a
+# .deb and a tarball; it needs dpkg-dev. dist-android copies the debug APK.
+DIST ?= dist
+VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+
+dist-linux:
+	$(PYTHON) -I tools/release/package_linux.py --release-dir $(RELEASE_DIR) --out $(DIST)
+
+dist-android: android-apk
+	install -Dm644 android/app/build/outputs/apk/debug/app-debug.apk $(DIST)/meredsp206-$(VERSION)-android.apk

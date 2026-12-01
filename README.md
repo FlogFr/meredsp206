@@ -35,15 +35,87 @@ The target look is in [`design/`](design/):
 
 ## Requirements
 
-- Debian 13 (trixie) or newer, or another recent Linux distribution with GTK 4.
+- Linux on x86-64: Debian 13 (trixie) or newer, Ubuntu 25.04 or newer, or
+  another distribution with GTK 4.14 and libadwaita 1.6 or newer.
+- Or an Android phone with Android 8.0 or newer (see [Android app](#android-app)).
 - A t.racks DSP 206, plugged into a USB port or reachable on your network
   (factory IP `192.168.1.101`, TCP port `9761`).
+
+## Install
+
+Ready-made packages are attached to each
+[GitHub release](https://github.com/FlogFr/meredsp206/releases). Download the
+file for your system from the release's *Assets* list (version 1.0.0 shown
+here).
+
+| System | File |
+|---|---|
+| Debian 13, Ubuntu 25.04 or newer | `meredsp206_1.0.0_amd64.deb` |
+| Other Linux distributions (x86-64) | `meredsp206-1.0.0-linux-x86_64.tar.gz` |
+| Android 8.0 or newer | `meredsp206-1.0.0-android.apk` |
+
+### Linux: Debian and Ubuntu
+
+From the folder where the file was downloaded:
+
+```bash
+sudo apt install ./meredsp206_1.0.0_amd64.deb
+```
+
+The `./` matters: it tells `apt` to install the local file, and it pulls in
+GTK 4 and libadwaita if they are missing. This installs the app *Mere DSP 206*
+(command `meredsp206`), the command-line tool `dsp206`, the desktop entry, the
+icon and the udev rule that gives your user access to the unit over USB.
+Unplug and replug the unit once if it was already connected.
+
+To update, install the newer `.deb` the same way. To remove:
+`sudo apt remove meredsp206`.
+
+### Linux: other distributions
+
+The tarball holds the same files and an install script. It needs GTK 4.14 and
+libadwaita 1.6 or newer from your distribution (package names such as `gtk4`
+and `libadwaita`).
+
+```bash
+tar xzf meredsp206-1.0.0-linux-x86_64.tar.gz
+```
+
+```bash
+cd meredsp206-1.0.0-linux-x86_64 && sudo ./install.sh
+```
+
+Files go to `/usr/local` (set `PREFIX` to change it) and the udev rule to
+`/etc/udev/rules.d`. To remove: `sudo ./install.sh --uninstall` from the same
+folder.
+
+### Android
+
+1. On the phone, open the
+   [releases page](https://github.com/FlogFr/meredsp206/releases) in the
+   browser and tap `meredsp206-1.0.0-android.apk` under *Assets*.
+2. Open the downloaded file (from the download notification or the *Files*
+   app). The first time, Android asks to allow installing apps from this
+   source: tap *Settings*, allow it, go back and tap *Install*.
+3. Google Play Protect may warn that it does not know the app: choose *More
+   details → Install anyway*.
+
+The app is not on Google Play yet. Its APK is signed with a development key:
+if Android refuses a newer APK with *App not installed* or *conflicts with an
+existing package*, uninstall the old version first.
+
+From a computer with the Android platform tools and USB debugging on the
+phone, `adb install -r meredsp206-1.0.0-android.apk` does the same.
+
+Then see [Android app](#android-app) to connect to the unit.
 
 ## USB access
 
 Over USB the unit appears as a HID device named *Musicrown Dsp Process*
 (`0168:0821`), for example `/dev/hidraw5`. Linux gives that node to root
-only. Install the udev rule once so your user can open it:
+only. The `.deb` package and `install.sh` install a udev rule that lets the
+logged-in user open it. When you build from source, install the rule once
+yourself:
 
 ```bash
 sudo install -m 644 data/udev/70-meredsp206.rules /etc/udev/rules.d/
@@ -86,7 +158,7 @@ scan says so. To undo: `nmcli con delete "DSP 206 direct"`.
 
 ## Build from source
 
-Install the build dependencies:
+The [packages](#install) are built this way. Install the build dependencies:
 
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev cargo rustc
@@ -101,7 +173,7 @@ cargo build --release
 The binaries are written to `target/release/`: `meredsp206` (GUI) and `dsp206`
 (command-line tool).
 
-## Install
+### Install from source
 
 Build as your normal user, then install as root:
 
@@ -113,29 +185,34 @@ sudo make install PREFIX=/usr/local
 This installs both binaries (`meredsp206`, `dsp206`), the desktop entry
 *Mere DSP 206* and its icon, so the app appears in the GNOME application grid.
 Remove them with `sudo make uninstall PREFIX=/usr/local`. Packagers can set
-`DESTDIR`.
+`DESTDIR`. `make dist-linux` and `make dist-android` build the release packages
+(see [claude/docs/release.md](claude/docs/release.md)).
 
 ## Usage
 
 1. Plug the DSP 206 into a USB port (see *USB access*), straight into the
    computer's Ethernet port (see *Direct network cable*), or into the same
    network as your computer.
-2. Start the GUI with `cargo run -p dsp206-gtk` (add `-- --usb` to connect over
-   USB at once, or `-- --connect IP`). On the *Device* page, use *Connect* on
-   the USB row, or enter the IP address and use *Connect* below it.
+2. Start *Mere DSP 206* from the application menu, or `meredsp206` in a
+   terminal (add `--usb` to connect over USB at once, `--connect IP` for the
+   network, or `--demo` for a simulated unit). From a source checkout, run
+   `cargo run -p dsp206-gtk --` with the same options. On the *Device* page,
+   use *Connect* on the USB row, or enter the IP address and use *Connect*
+   below it.
 3. The current program is read from the device. Every change you make is sent
    immediately.
 
-The command-line tool does the same from a terminal:
+The command-line tool does the same from a terminal (`cargo run -p dsp206-cli --`
+instead of `dsp206` from a source checkout):
 
 ```bash
-cargo run -p dsp206-cli -- --usb info          # identity, presets, current program
-cargo run -p dsp206-cli -- --usb meters 10     # ten level-meter readings
-cargo run -p dsp206-cli -- --host 192.168.1.101 info
+dsp206 --usb info          # identity, presets, current program
+dsp206 --usb meters 10     # ten level-meter readings
+dsp206 --host 192.168.1.101 info
 ```
 
 `--hidraw /dev/hidrawN` picks a USB node when several are plugged in. Run
-`cargo run -p dsp206-cli -- help` for every command.
+`dsp206 help` for every command.
 
 Good to know: the DSP accepts only one network connection at a time. Close the
 Windows editor or any other client first. After a network disconnection, wait
@@ -157,6 +234,9 @@ a protocol log and a demo mode with a simulated unit. English and French.
 
 ### Try it on a phone
 
+Install the APK from the latest release (see [Install → Android](#android)).
+To run your own build instead:
+
 1. On the phone: *Settings → About phone*, tap *Build number* seven times, then
    enable *Developer options → USB debugging*.
 2. Install [Android Studio](https://developer.android.com/studio), open the
@@ -169,9 +249,9 @@ Or from a terminal, with the Android SDK installed (`ANDROID_HOME` set):
 cd android && ./gradlew installDebug
 ```
 
-Or install the APK file directly: download `app-debug.apk` (from the
-*Android* workflow run on GitHub, *Artifacts*), open it on the phone and allow
-installing apps from that source.
+Every push that touches `android/` also builds `app-debug.apk` on GitHub
+(*Android* workflow run, *Artifacts*), which installs the same way as the
+release APK.
 
 In the app: *Device* page → *Start the demo* to look around without a unit, or
 *Search the network* / type the unit's address (factory `192.168.1.101`) and
@@ -209,6 +289,7 @@ for the tools and the documentation. Other targets: `make test`, `make lint`,
 - [Connection behaviour](claude/docs/connection.md)
 - [Planned architecture](claude/docs/architecture.md)
 - [Android app](claude/docs/android.md)
+- [Release packages](claude/docs/release.md)
 
 ## Legal
 

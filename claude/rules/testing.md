@@ -28,6 +28,7 @@ so a later change cannot silently break it. Maintain them on every request.
 | Python tools (frame builder, whitelist, summary) | `tools/tests/test_probe.py` | `make test-python` |
 | Docs hygiene (relative links, `CLAUDE.md` index complete, design PNG has a source, docs in English) | `tools/tests/test_docs.py` | `make test-python` |
 | Rust ↔ Kotlin agreement (command codes, USB IDs, French strings complete) | `tools/tests/test_android.py` | `make test-python` |
+| Release packages (`.deb` and tarball contents, `install.sh`, Linux and Android versions agree) | `tools/tests/test_release.py` | `make test-python` |
 | Kotlin port of the protocol, link and model, real-device captures, code ↔ docs ↔ Rust | `android/core/src/test/kotlin/` | `make android-core` |
 | Android UI on Robolectric with the simulated unit (writes screenshots) | `android/app/src/test/kotlin/` | `make android-check` |
 

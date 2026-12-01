@@ -49,7 +49,7 @@ dependencies = [
 
 [[package]]
 name = "dsp206-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dsp206-link",
  "dsp206-proto",
@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "dsp206-gtk"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dsp206-link",
  "dsp206-proto",
@@ -67,14 +67,14 @@ dependencies = [
 
 [[package]]
 name = "dsp206-link"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dsp206-proto",
 ]
 
 [[package]]
 name = "dsp206-proto"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "equivalent"
