@@ -51,6 +51,10 @@ Android app (2026-11-17): first version written, see [claude/docs/android.md](cl
 tested on the JVM with the same captures; `android/app` is the Compose UI (device,
 mixer, channel editor, presets, log, demo). Builds, lint clean, Robolectric UI tests
 pass against the simulated unit. Not yet tried on a phone or on the real unit.
+Google Play (2026-12-01): the user's developer account is in verification. The
+feature graphic, listing texts (English, French) and `PRIVACY.md` are ready;
+next come the signed App Bundle and a 14-day closed test with 12 testers
+(android.md §4).
 
 ## Working agreement (applies to every request)
 
@@ -118,15 +122,16 @@ pass against the simulated unit. Not yet tried on a phone or on the real unit.
 | `.github/workflows/android.yml` | CI: Android tests, lint, debug APK artifact |
 | `data/udev/` | udev rule giving the logged-in user access to the USB unit (`/dev/hidrawN`) |
 | `data/` | Desktop entry `org.meredsp206.Editor.desktop` and app icon `icons/hicolor/` (installed by `make install`) |
-| `tools/icon/` | `make_icons.py`: the app icon drawn once, written for Linux, Android and the Play Store |
+| `tools/icon/` | `make_icons.py`: the app icon drawn once, written for Linux, Android and the Play Store (icon and feature graphic) |
 | `tools/release/` | `package_linux.py` (`.deb` and tarball from `target/release`) and the tarball's `install.sh` |
-| `android/store/` | Google Play listing assets (512 px icon) |
+| `android/store/` | Google Play listing assets: 512 px icon and 1024 × 500 feature graphic (both from `make icons`), `listing/<locale>/` texts |
 | `tools/probe/` | Read-only device dump tool (`dsp206_dump.py`), Ethernet module traffic watch (`module_watch.py`) |
 | `tools/re/` | Reverse-engineering scripts and `captures/` (real frames, used as test vectors) |
 | `tools/tests/` | Python tests for the tools, the docs and the Rust ↔ Kotlin agreement |
 | `design/` | Target UI mockups (`*.png`), HTML sources (`src/`), `render.sh` |
 | `claude/` | Docs (`docs/`) and rules (`rules/`) for Claude |
 | `README.md` | User documentation, build and install instructions |
+| `PRIVACY.md` | Privacy policy, linked from the Google Play listing |
 
 ## Key facts (details in the docs)
 
@@ -168,7 +173,7 @@ make design         # re-render design/*.png from design/src/*.html
 make android-core   # Kotlin core tests on the JVM (JDK 17+)
 make android-check  # + Robolectric UI tests and Android lint (needs the Android SDK)
 make android-apk    # debug APK: android/app/build/outputs/apk/debug/app-debug.apk
-make icons          # regenerate every app icon from tools/icon/make_icons.py
+make icons          # regenerate every app icon and the Play feature graphic (tools/icon/make_icons.py)
 make dist-linux     # dist/: .deb and tarball from target/release (needs dpkg-dev, libadwaita >= 1.6 to build)
 make dist-android   # dist/meredsp206-<version>-android.apk (debug APK)
 sudo make install PREFIX=/usr/local   # after cargo build --release: binaries, desktop entry, icon

@@ -5,6 +5,8 @@ unit.** It builds (debug APK, release APK and App Bundle), its JVM tests and
 Robolectric UI tests pass, and Android lint is clean. Everything was checked
 against the simulated unit only. Since 2026-12-01 the debug APK of version
 1.0.0 is attached to the GitHub release `v1.0` ([release.md](release.md)).
+Google Play (2026-12-01): the user's developer account is being verified; the
+listing assets (§4.1) and the privacy policy are ready; no bundle uploaded yet.
 
 The app controls a DSP 206 from an Android phone over Wi-Fi (the unit's
 Ethernet port on the same LAN) or over USB with an OTG adapter. The user's
@@ -84,9 +86,10 @@ debug APK as a downloadable artifact.
 
 SDK levels: `compileSdk` 37 (Compose 1.12 and core 1.19 require it), `targetSdk`
 36, `minSdk` 26. `targetSdk` 37 (Android 17) turns on the local network
-permission; raise it only after testing that on a phone. Google Play's yearly
-target-API deadline should accept 36 until the end of August 2027 [guess]:
-check the Play Console before each release.
+permission; raise it only after testing that on a phone. Google Play requires
+`targetSdk` 36 for new apps and updates since 2026-08-31; the next step (37)
+should come around the end of August 2027 [guess]: check the Play Console
+before each release.
 
 ## 3. Behaviour on the phone
 
@@ -122,21 +125,47 @@ check the Play Console before each release.
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
 2. Create `android/keystore.properties` (ignored by git) with `storeFile`,
    `storePassword`, `keyAlias`, `keyPassword`. `storeFile` is relative to
-   `android/`.
+   `android/` or absolute.
 3. Raise `versionCode` (and `versionName`) in `app/build.gradle.kts` for every
    upload.
 4. `cd android && ./gradlew :app:bundleRelease` →
    `app/build/outputs/bundle/release/app-release.aab`.
 5. In Play Console: create the app, enable Play App Signing, upload the bundle
-   to internal testing first, fill in the data safety form (the app collects
-   no data and has no network service of its own), a privacy policy URL,
-   screenshots (the UI tests produce some; Play wants a ratio of at most 2:1)
-   and the content rating. The 512 px icon is `android/store/icon-512.png`.
-6. The application ID `io.github.flogfr.meredsp206` cannot change after the
+   to internal testing first, then fill in the listing (§4.1) and the app
+   content answers (§4.2).
+6. A personal developer account created after 2023-11-13 gets production
+   access only after a closed test with at least 12 testers opted in for 14
+   days in a row (Play Console help, checked 2026-12-01). Open testing does
+   not count. Testers can use the demo mode.
+7. The application ID `io.github.flogfr.meredsp206` cannot change after the
    first upload.
-7. Name and listing: say "for the t.racks DSP 206" but do not use the t.racks
+8. Name and listing: say "for the t.racks DSP 206" but do not use the t.racks
    or Thomann names or logos as the app's name or icon, and state that the app
    is not affiliated with them.
+
+### 4.1 Listing assets (`android/store/`)
+
+| Play Console field | Source |
+|---|---|
+| App icon, 512 × 512 | `icon-512.png` (from `make icons`) |
+| Feature graphic, 1024 × 500, no alpha | `feature-graphic.png` (from `make icons`; text kept off the centre, where Play draws the video's play button) |
+| App name, short and full description | `listing/<locale>/title.txt`, `short_description.txt`, `full_description.txt` (fastlane file names), `en-US` and `fr-FR` |
+| Privacy policy URL | `https://github.com/FlogFR/meredsp206/blob/main/PRIVACY.md` |
+| Video | the user's YouTube demo (public or unlisted, ads off) |
+| Phone screenshots | taken by the user on the phone in demo mode |
+
+`tools/tests/test_store.py` checks the Play length limits, the app name, the
+non-affiliation notice and that `PRIVACY.md` lists every permission of the
+manifest. A new permission or any data leaving the phone means updating
+`PRIVACY.md` and the data safety form first.
+
+### 4.2 App content answers
+
+- Privacy policy: the URL above. Ads: no. Advertising ID: not used.
+- Data safety: no data collected, no data shared.
+- App access: everything works without an account (demo mode without a unit).
+- Target audience: 18 and over (keeps the app out of the Families rules).
+- Content rating questionnaire: a utility with no user content.
 
 ## 5. Open points
 

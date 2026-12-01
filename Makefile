@@ -25,7 +25,7 @@ design:
 	design/render.sh
 
 # Regenerate every app icon (Linux SVG, Android layers, Play Store PNG) from
-# tools/icon/make_icons.py. Needs Chromium for the PNG.
+# tools/icon/make_icons.py. Needs Chromium for the PNGs.
 icons:
 	$(PYTHON) -I tools/icon/make_icons.py --png
 

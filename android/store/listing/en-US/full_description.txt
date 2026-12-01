@@ -1,0 +1,25 @@
+Mere DSP 206 is an independent editor for the t.racks DSP 206 loudspeaker processor (2 inputs, 6 outputs). Set up your speakers from your phone, at the mixing desk or next to the rack.
+
+CONNECT
+• USB: plug the unit into the phone with a USB OTG adapter.
+• Network: the app finds the unit on your local network, or connects to its IP address.
+• Demo mode: try every screen with a simulated unit, no hardware needed.
+
+MIXER
+• All 8 channels at a glance: level meters, gain, mute, polarity and names.
+
+CHANNEL EDITOR
+• Inputs: gain, delay, noise gate, 31-band graphic EQ, 8-band parametric EQ, high-pass and low-pass filters.
+• Outputs: routing from the inputs, gain, delay, 9-band parametric EQ, crossover filters (Butterworth, Bessel, Linkwitz-Riley up to 48 dB/oct), compressor and limiter.
+• Link two channels, or copy every setting of one channel to another.
+
+PRESETS AND FILES
+• Load and store the presets of the unit, with their names. Both ask for confirmation first, since the sound changes at once.
+• Save the whole program to a file on the phone and send it back later. Without a connection, prepare a program offline.
+
+GOOD TO KNOW
+• Through some routers the unit stops answering a few seconds after the app connects (a quirk of its network module). USB is the reliable link.
+• No account, no ads, no data collected.
+• Open source: https://github.com/FlogFR/meredsp206
+
+Mere DSP 206 is not affiliated with, endorsed by or sponsored by Thomann or the maker of the DSP 206. t.racks is a trademark of its owner.

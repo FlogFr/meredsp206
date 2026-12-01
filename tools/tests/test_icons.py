@@ -62,6 +62,16 @@ class GeneratedIconsTest(unittest.TestCase):
         self.assertEqual(struct.unpack(">II", data[16:24]), (512, 512))
         self.assertLess(len(data), 1024 * 1024)  # Play Console limit
 
+    def test_feature_graphic_is_an_opaque_1024x500_png(self):
+        data = (ROOT / "android/store/feature-graphic.png").read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height, depth, color = struct.unpack(">IIBB", data[16:26])
+        self.assertEqual((width, height), ICONS.FEATURE_SIZE)
+        self.assertEqual((width, height), (1024, 500))
+        # Play wants a JPEG or a 24-bit PNG: 8-bit RGB, no alpha (colour type 2).
+        self.assertEqual((depth, color), (8, 2))
+        self.assertLess(len(data), 15 * 1024 * 1024)
+
     def test_no_vendor_names_in_the_artwork(self):
         for rel in ICONS.build():
             text = (ROOT / rel).read_text().lower()

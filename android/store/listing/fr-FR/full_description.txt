@@ -1,0 +1,25 @@
+Mere DSP 206 est un éditeur indépendant pour le processeur d'enceintes t.racks DSP 206 (2 entrées, 6 sorties). Réglez votre système depuis votre téléphone, à la console ou à côté du rack.
+
+CONNEXION
+• USB : branchez le processeur au téléphone avec un adaptateur USB OTG.
+• Réseau : l'application trouve le processeur sur votre réseau local, ou s'y connecte par son adresse IP.
+• Mode démo : essayez chaque écran avec un processeur simulé, sans matériel.
+
+MIXEUR
+• Les 8 canaux d'un coup d'œil : vu-mètres, gain, mute, polarité et noms.
+
+ÉDITEUR DE CANAL
+• Entrées : gain, délai, noise gate, égaliseur graphique 31 bandes, égaliseur paramétrique 8 bandes, filtres passe-haut et passe-bas.
+• Sorties : routage depuis les entrées, gain, délai, égaliseur paramétrique 9 bandes, filtres de crossover (Butterworth, Bessel, Linkwitz-Riley jusqu'à 48 dB/oct), compresseur et limiteur.
+• Liez deux canaux, ou copiez tous les réglages d'un canal vers un autre.
+
+PRESETS ET FICHIERS
+• Chargez et enregistrez les presets du processeur, avec leur nom. L'application demande toujours confirmation, car le son change aussitôt.
+• Enregistrez tout le programme dans un fichier sur le téléphone et renvoyez-le plus tard. Sans connexion, préparez un programme hors ligne.
+
+BON À SAVOIR
+• Derrière certains routeurs, le processeur cesse de répondre quelques secondes après la connexion (une particularité de son module réseau). L'USB est la liaison fiable.
+• Pas de compte, pas de publicité, aucune donnée collectée.
+• Code source ouvert : https://github.com/FlogFR/meredsp206
+
+Mere DSP 206 n'est ni affilié à Thomann ni au fabricant du DSP 206, ni approuvé ou sponsorisé par eux. t.racks est une marque de son propriétaire.
