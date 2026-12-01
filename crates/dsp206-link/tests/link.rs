@@ -298,7 +298,38 @@ fn unanswered_store_is_reported_without_resending() {
         events.last(),
         Some(&Event::Unconfirmed(Request::StorePreset(4)))
     );
-    assert_eq!(mock.state().received, [Request::StorePreset(4)]);
+    // Sent once; the link then re-opens the session with 0x10 (connection.md
+    // §5), which may reach the mock before this check runs.
+    let received = mock.state().received.clone();
+    assert_eq!(received.first(), Some(&Request::StorePreset(4)));
+    let stores = received
+        .iter()
+        .filter(|r| **r == Request::StorePreset(4))
+        .count();
+    assert_eq!(stores, 1);
+}
+
+#[test]
+fn unanswered_write_reopens_the_session_once() {
+    // connection.md §5: after an unanswered request the DSP may have dropped
+    // the session, so the link sends 0x10 once before anything else.
+    let mock = MockDevice::start(MockOptions {
+        silent_writes: true,
+        ..MockOptions::default()
+    })
+    .unwrap();
+    let cfg = LinkConfig {
+        store_timeout: Duration::from_millis(200),
+        ..fast()
+    };
+    let link = Link::connect(mock.addr(), cfg).unwrap();
+    link.send(Request::StorePreset(4));
+    collect(&link, Duration::from_secs(3), |e| {
+        matches!(e, Event::Unconfirmed(_))
+    });
+    wait_idle(&link);
+    let received = mock.state().received.clone();
+    assert_eq!(received, [Request::StorePreset(4), Request::Connect]);
 }
 
 #[test]

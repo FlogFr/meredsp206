@@ -210,6 +210,18 @@ class LinkTest {
     }
 
     @Test
+    fun unansweredWriteReopensTheSessionOnce() {
+        // connection.md §5: after an unanswered request the DSP may have dropped
+        // the session, so the link sends 0x10 once before anything else.
+        val mock = MockDevice(MockOptions(silentWrites = true))
+        val link = open(mock, fast.copy(storeTimeoutMs = 200))
+        link.send(Request.StorePreset(4))
+        collect(3000) { it is Event.Unconfirmed }
+        waitIdle(link)
+        assertEquals(listOf(Request.StorePreset(4), Request.Connect), mock.state { received.toList() })
+    }
+
+    @Test
     fun closeSendsDisconnect() {
         val mock = MockDevice()
         val link = open(mock)
