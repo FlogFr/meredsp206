@@ -4,7 +4,7 @@ Status (2026-11-17): **first version, not yet tried on a phone or on the real
 unit.** It builds (debug APK, release APK and App Bundle), its JVM tests and
 Robolectric UI tests pass, and Android lint is clean. Everything was checked
 against the simulated unit only. Since 2026-12-01 the debug APK of version
-1.0.0 is built for the GitHub release `v1.0` ([release.md](release.md)).
+1.0.0 is attached to the GitHub release `v1.0` ([release.md](release.md)).
 
 The app controls a DSP 206 from an Android phone over Wi-Fi (the unit's
 Ethernet port on the same LAN) or over USB with an OTG adapter. The user's

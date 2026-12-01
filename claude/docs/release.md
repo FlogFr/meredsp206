@@ -7,7 +7,7 @@ Releases so far:
 
 | Tag | Date | Assets | Published |
 |---|---|---|---|
-| `v1.0` | 2026-12-01 | `.deb`, Linux tarball, Android APK | by the user, from files built in a cloud session (§4) |
+| `v1.0` | 2026-12-01 | `.deb`, Linux tarball, Android APK | by the user on 2026-12-01, tag on `24f52bb`, from files built in a cloud session (§4) |
 
 ## 1. Assets
 

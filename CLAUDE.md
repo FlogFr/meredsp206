@@ -40,10 +40,11 @@ the app read back the wrong name (`0x29` counts U01 from 0); fixed the same day,
 and the corrected read-back was confirmed over the cable on 2026-12-01.
 
 Release v1.0 (2026-12-01): version 1.0.0 (Rust workspace and Android
-`versionName`). A `.deb`, a Linux tarball and the debug APK were built for the
-GitHub release `v1.0`; cloud sessions may not create releases, so the user
-publishes it (see [claude/docs/release.md](claude/docs/release.md)). Install
-steps for users are in `README.md` (*Install*).
+`versionName`). The GitHub release `v1.0` (tag on `24f52bb`, merged into
+`main`) carries a `.deb`, a Linux tarball and the debug APK built in a cloud
+session; cloud sessions may not create releases, so the user published it
+(see [claude/docs/release.md](claude/docs/release.md)). Install steps for
+users are in `README.md` (*Install*).
 
 Android app (2026-11-17): first version written, see [claude/docs/android.md](claude/docs/android.md).
 `android/core` is a Kotlin port of `dsp206-proto`, `dsp206-link` and the GTK model,
