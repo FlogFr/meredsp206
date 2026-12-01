@@ -28,6 +28,9 @@ pub struct MockOptions {
     /// How long a preset store or recall takes before its ACK (the real
     /// unit writes or reads its flash; the original editor waits 10 s / 50 s).
     pub preset_delay: Duration,
+    /// Drop the session after this long without a frame, then answer only
+    /// `0x10`, like the real unit (connection.md §5). `None` = never.
+    pub session_timeout: Option<Duration>,
 }
 
 /// Everything the simulated device remembers.
@@ -138,6 +141,8 @@ fn client(mut stream: TcpStream, state: &Mutex<MockState>, stop: &AtomicBool, op
     let _ = stream.set_read_timeout(Some(Duration::from_millis(10)));
     let _ = stream.set_nodelay(true);
     let started = Instant::now();
+    let mut last_frame = started;
+    let mut session_open = true;
     let mut decoder = FrameDecoder::new();
     let mut buf = [0u8; 512];
     while !stop.load(Ordering::Relaxed) {
@@ -151,6 +156,19 @@ fn client(mut stream: TcpStream, state: &Mutex<MockState>, stop: &AtomicBool, op
             let Some(req) = Request::parse(frame.cmd, &frame.data) else {
                 continue;
             };
+            if opts
+                .session_timeout
+                .is_some_and(|t| last_frame.elapsed() > t)
+            {
+                session_open = false;
+            }
+            last_frame = Instant::now();
+            if req == Request::Connect {
+                session_open = true;
+            } else if !session_open {
+                lock(state).received.push(req);
+                continue;
+            }
             if matches!(req, Request::StorePreset(_) | Request::RecallPreset(_)) {
                 std::thread::sleep(opts.preset_delay);
             }

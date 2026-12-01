@@ -52,9 +52,37 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 
 `dsp206 discover` lists the units it finds on USB and on the network.
 
-USB is the recommended link: on our unit every request is answered within
-about 20 ms, while the network link loses replies after a second or two (see
-[connection behaviour](claude/docs/connection.md)).
+USB and a [direct network cable](#direct-network-cable) are the reliable
+links: on our unit every request is answered within about 20 ms. Through a
+router, the network link loses replies after a second or two (see
+[connection behaviour](claude/docs/connection.md)). The cause is on the unit's
+side: about a second after a client connects, its Ethernet module starts
+sending traffic of its own through the router, and the DSP stops answering
+until up to about 45 s after the client leaves. The original Windows editor sends
+exactly the same frames. `python3 -I tools/probe/module_watch.py` (needs
+`dumpcap`) measures that traffic.
+
+## Direct network cable
+
+Plugged straight into the computer's Ethernet port, the unit has no router to
+talk to and answers every request. It keeps its fixed address (factory
+`192.168.1.101`) and nobody answers DHCP on the cable, so give the port a fixed
+address in the unit's subnet. With NetworkManager, replace `enp42s0` with your
+port (`ip -br link`):
+
+```bash
+nmcli con add type ethernet ifname enp42s0 con-name "DSP 206 direct" ipv4.method manual ipv4.addresses 192.168.1.86/32 ipv4.routes 192.168.1.101/32 ipv4.never-default yes ipv6.method disabled connection.autoconnect-priority 10
+```
+
+```bash
+nmcli con up "DSP 206 direct"
+```
+
+The `/32` address and the single route send only the unit's traffic through
+the cable, so a Wi-Fi network in the same `192.168.1.x` range keeps working.
+*Scan network* then finds the unit: it sends its probe from every address of
+the computer. When nobody answers and a port has a cable but no address, the
+scan says so. To undo: `nmcli con delete "DSP 206 direct"`.
 
 ## Build from source
 
@@ -89,8 +117,9 @@ Remove them with `sudo make uninstall PREFIX=/usr/local`. Packagers can set
 
 ## Usage
 
-1. Plug the DSP 206 into a USB port (see *USB access*), or connect it to the
-   same network as your computer.
+1. Plug the DSP 206 into a USB port (see *USB access*), straight into the
+   computer's Ethernet port (see *Direct network cable*), or into the same
+   network as your computer.
 2. Start the GUI with `cargo run -p dsp206-gtk` (add `-- --usb` to connect over
    USB at once, or `-- --connect IP`). On the *Device* page, use *Connect* on
    the USB row, or enter the IP address and use *Connect* below it.
@@ -122,7 +151,7 @@ crossover, gate, compressor, limiter, routing, links), presets, program files,
 a protocol log and a demo mode with a simulated unit. English and French.
 
 > **Status: first version.** Tested against the simulated unit only; not yet
-> on a phone or on the real unit. Over the network, our unit stops answering a
+> on a phone or on the real unit. Through a router, our unit stops answering a
 > second or two after connecting ([connection behaviour](claude/docs/connection.md));
 > try USB OTG if that happens.
 

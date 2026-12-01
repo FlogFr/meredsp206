@@ -52,6 +52,12 @@ directory, never inside the extracted vendor files.
 7. **Live check.** Read-only probes (`connect`, `identify`, preset names, program
    pages, meters) confirmed framing, checksum, addressing and the memory map
    against the factory default program.
+8. **The module's other traffic.** A switched LAN hides the packets the
+   Ethernet module sends to other hosts, but its IP stack numbers all of them
+   with one counter. Capturing the packets it sends to the PC (TCP, plus UDP
+   discovery replies as extra samples) and counting the gaps between their IP
+   IDs measures that traffic (`tools/probe/module_watch.py`,
+   connection.md §4).
 
 ## 4. What remains
 
@@ -59,8 +65,11 @@ See "Open questions" in [protocol.md](protocol.md#5-open-questions). Suggested
 order:
 
 1. Over USB the unit answers every request (protocol.md §1.2), so use USB for
-   the next live work. The network reply loss ([connection.md](connection.md))
-   stays unexplained.
+   the next live work. The network reply loss goes with traffic the module
+   sends elsewhere while a client is connected
+   ([connection.md §4](connection.md#4-the-modules-own-traffic-2026-11-27)).
+   Run the two tests of §4.3 with the user, then measure again with
+   `tools/probe/module_watch.py`.
 2. Capture one frame per setter by changing a single parameter on a scratch
    preset (user approval needed, see `claude/rules/device-safety.md`).
 3. Decode the upload/download states of the ACK state machine (`0x422bac`

@@ -205,7 +205,8 @@ class LinkTest {
         link.send(Request.StorePreset(4))
         val evs = collect(3000) { it is Event.Unconfirmed }
         assertEquals(Event.Unconfirmed(Request.StorePreset(4)), evs.last())
-        assertEquals(listOf<Request>(Request.StorePreset(4)), mock.state { received.toList() })
+        // Sent once; the link then re-opens the session with 0x10 (connection.md §5).
+        assertEquals(1, mock.state { received.count { it == Request.StorePreset(4) } })
     }
 
     @Test
@@ -333,6 +334,52 @@ class LinkTest {
         // Output reports carry the frame, then zeros.
         val first = synchronized(written) { written.first() }
         assertEquals(dsp206.proto.Bytes.hex("10 02 00 01 01 10 10 03 11 00"), dsp206.proto.Bytes.copyOf(first, 0, 10))
+    }
+
+    @Test
+    fun idleLinkKeepsTheSessionOpen() {
+        // Like the real unit, the mock drops a session left idle (connection.md §5).
+        val mock = MockDevice(MockOptions(sessionTimeoutMs = 300))
+        val link = open(mock, fast.copy(keepaliveMs = 100))
+        link.send(Request.Connect)
+        Thread.sleep(800)
+        link.send(Request.Identify)
+        val evs = collect(2000) { it is Event.Identity }
+        assertTrue(Event.Identity("DSP206 V0105P") in evs)
+        assertFalse(evs.any { it is Event.Timeout })
+        val keepalives = mock.state { received.count { it == Request.EndOfTransfer } }
+        assertTrue(keepalives >= 3, "only $keepalives keepalives")
+    }
+
+    @Test
+    fun droppedSessionIsOpenedAgain() {
+        val mock = MockDevice(MockOptions(sessionTimeoutMs = 200))
+        val link = open(mock, fast.copy(keepaliveMs = null))
+        link.send(Request.Connect)
+        waitIdle(link)
+        Thread.sleep(400)
+        // The session is gone: Identify is ignored, then the link sends 0x10.
+        link.send(Request.Identify)
+        link.send(Request.GetCurrentPreset)
+        val evs = collect(3000) { it is Event.CurrentPreset }
+        assertTrue(Event.Timeout(Request.Identify) in evs)
+        assertEquals(Event.CurrentPreset(0), evs.last())
+        val tail = mock.state { received.toList() }.dropWhile { it != Request.Identify }
+        val want = List(1 + fast.retries) { Request.Identify } + listOf(Request.Connect, Request.GetCurrentPreset)
+        assertEquals(want, tail)
+    }
+
+    @Test
+    fun keepaliveIsNotSentWhileMetering() {
+        val mock = MockDevice()
+        val link = open(mock, fast.copy(keepaliveMs = 100))
+        link.setMetering(true)
+        Thread.sleep(500)
+        link.setMetering(false)
+        mock.state {
+            assertTrue(Request.GetMeters in received)
+            assertFalse(Request.EndOfTransfer in received)
+        }
     }
 
     @Test

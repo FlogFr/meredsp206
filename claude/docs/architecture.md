@@ -63,13 +63,18 @@ Only depends on `dsp206-proto` and `std`.
   `(cmd, ch, band)`, and a priority queue for writes. A preset store waits
   10 s for its ACK and a recall 50 s, as in the original editor, and neither
   is sent twice. `store_preset_sequence()` gives the store steps
-  (`0x26`, `0x21`, `0x12`).
+  (`0x26`, `0x21`, `0x12`). After 2 s with nothing to send it sends the
+  `0x12` keepalive (`LinkConfig::keepalive`), and after an unanswered request
+  it sends `0x10`, because the DSP drops an idle session (connection.md §5).
 - The USB transport (`usb` module) puts each frame in a 64-byte report with
   report ID 0 and cuts incoming reports by the frame length
   (`dsp206_proto::hid`, protocol.md §1.2). The node is opened non-blocking and
   polled every 5 ms, like the TCP socket's 5 ms read timeout.
 - `find_usb_devices()` lists the units under `/sys/class/hidraw` by vendor and
-  product ID; it reads sysfs only. `discover()` does the UDP announce.
+  product ID; it reads sysfs only. `discover()` does the UDP announce from
+  every local IPv4 address (read from `/proc/net/fib_trie`), so a unit cabled
+  straight to a second port answers. `unconfigured_wired_ports()` names wired
+  ports with a cable but no IPv4 route, for the hint shown when nobody answers.
 - The worker reports `Event`s: handshake, identity, presets, pages, `Program`,
   meters, timeouts, unconfirmed writes, health, frame traces, `Closed`.
 - `MockDevice` speaks the same protocol over a localhost TCP socket, so tests

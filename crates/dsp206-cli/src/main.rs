@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use args::{parse, Cli, Command};
+use dsp206_link::discovery::{no_reply_hint, unconfigured_wired_ports};
 use dsp206_link::{discover, find_usb_devices, Event, Link, LinkConfig, MockDevice, MockOptions};
 use dsp206_proto::units::{delay_ms, gain_db};
 use dsp206_proto::{Channel, Program, Request};
@@ -116,6 +117,9 @@ fn run(cli: Cli) -> Result<(), String> {
             let found = discover(Duration::from_secs(2), &extra).map_err(|e| e.to_string())?;
             if found.is_empty() {
                 println!("No device answered on the network.");
+                if let Some(hint) = no_reply_hint(&unconfigured_wired_ports()) {
+                    println!("{hint}.");
+                }
             }
             for d in found {
                 println!("{}  {}  {}", d.addr, d.name, d.details.join(" "));

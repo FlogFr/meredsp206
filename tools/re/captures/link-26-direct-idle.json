@@ -1,0 +1,23 @@
+{
+  "description": "Session T3, read-only, unit cabled straight to the PC (no gateway on the cable): 0x10, 0x13, then 0x13 after 3, 5, 8 and 12 s of idle, then 0x10 and 0x13, 0x11. The idles of 3 and 5 s were answered, 8 and 12 s were not (the DSP had dropped the session), and after 0x10 everything was answered again (connection.md section 5).",
+  "link": "tcp",
+  "host": "192.168.1.101",
+  "date": "2026-12-01",
+  "frames": [
+    {"t": 0.0, "dir": "tx", "hex": "100200010110100311"},
+    {"t": 0.074, "dir": "rx", "hex": "1002010002101910030b"},
+    {"t": 0.074, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 0.134, "dir": "rx", "hex": "100201000e134453503230362056303130355010034c"},
+    {"t": 3.134, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 3.179, "dir": "rx", "hex": "100201000e134453503230362056303130355010034c"},
+    {"t": 8.179, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 8.233, "dir": "rx", "hex": "100201000e134453503230362056303130355010034c"},
+    {"t": 16.233, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 29.034, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 29.835, "dir": "tx", "hex": "100200010110100311"},
+    {"t": 29.911, "dir": "rx", "hex": "1002010002101910030b"},
+    {"t": 29.911, "dir": "tx", "hex": "100200010113100312"},
+    {"t": 29.961, "dir": "rx", "hex": "100201000e134453503230362056303130355010034c"},
+    {"t": 29.961, "dir": "tx", "hex": "100200010111100310"}
+  ]
+}

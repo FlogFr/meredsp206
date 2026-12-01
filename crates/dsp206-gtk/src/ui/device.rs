@@ -117,7 +117,10 @@ impl DevicePage {
                 btn.set_sensitive(false);
                 let extra: Vec<IpAddr> = app.address.borrow().parse().ok().into_iter().collect();
                 let handle = gio::spawn_blocking(move || {
-                    dsp206_link::discover(Duration::from_secs(2), &extra)
+                    dsp206_link::discover(Duration::from_secs(2), &extra).map(|found| {
+                        let idle = dsp206_link::discovery::unconfigured_wired_ports();
+                        (found, idle)
+                    })
                 });
                 let (app, found, address, btn) =
                     (Rc::clone(&app), found.clone(), address.clone(), btn.clone());
@@ -129,7 +132,7 @@ impl DevicePage {
                         found.remove(&r);
                     }
                     match res {
-                        Ok(Ok(list)) if !list.is_empty() => {
+                        Ok(Ok((list, _))) if !list.is_empty() => {
                             found.set_visible(true);
                             for d in list {
                                 let use_btn = gtk::Button::with_label("Use");
@@ -145,7 +148,10 @@ impl DevicePage {
                                 rows.borrow_mut().push(r);
                             }
                         }
-                        Ok(Ok(_)) => app.toast("No DSP 206 answered the discovery"),
+                        Ok(Ok((_, idle))) => app.toast(
+                            &dsp206_link::discovery::no_reply_hint(&idle)
+                                .unwrap_or_else(|| "No DSP 206 answered the discovery".into()),
+                        ),
                         Ok(Err(e)) => app.toast(&format!("Discovery failed: {e}")),
                         Err(_) => {}
                     }

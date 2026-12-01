@@ -95,7 +95,8 @@ check the Play Console before each release.
   data is on. Discovery sends the announce probe (protocol.md §1.1) to
   `255.255.255.255` and to the subnet broadcast address, from a socket bound to
   the same network. The rules of connection.md §2 apply unchanged: one
-  connection, one request in flight, 800 ms timeout, coalescing, a 60 s
+  connection, one request in flight, 800 ms timeout, coalescing, the `0x12`
+  keepalive after 2 s of idle and `0x10` after an unanswered request, a 60 s
   countdown after a network session ends, and a warning when connecting earlier.
 - **USB.** `UsbConnector` finds the unit by VID/PID, asks the user for
   permission, claims the HID interface and exchanges 64-byte reports on the

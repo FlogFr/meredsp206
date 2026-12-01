@@ -20,6 +20,12 @@ fun capture(name: String): List<Captured> =
         Captured(it.groupValues[1], unhex(it.groupValues[2]), it.groupValues[3].takeIf { r -> r.isNotEmpty() }?.let(::unhex))
     }.toList()
 
+private val TIME = Regex(""""t":\s*(-?[0-9.]+),\s*"dir"""")
+
+/** Time of every frame of a capture, in order (captures whose frames carry `t`). */
+fun captureTimes(name: String): List<Double> =
+    TIME.findAll(repoFile("tools/re/captures/$name.json").readText()).map { it.groupValues[1].toDouble() }.toList()
+
 /** Deterministic pseudo-random bytes (xorshift), as in the Rust tests. */
 fun noise(seed: Int, n: Int): ByteArray {
     var x = if (seed == 0) 1 else seed

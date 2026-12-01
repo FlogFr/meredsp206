@@ -35,6 +35,12 @@ data class LinkConfig(
     val meterIntervalMs: Long = 300,
     /** Consecutive unanswered requests before the link is reported silent. */
     val silentAfter: Int = 3,
+    /**
+     * Idle time after which `0x12` is sent, as the original editor does (2 s).
+     * The DSP drops a session after 5–8 s without a frame and then answers only
+     * `0x10` (connection.md §5). `null` sends nothing.
+     */
+    val keepaliveMs: Long? = 2000,
 )
 
 /** Whether the device is answering. */

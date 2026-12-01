@@ -54,6 +54,42 @@ Channel Name · Help (RS232 Code Table) · About.
   `+0x2250`, NET at `+0x225c`. The HID device chosen at enumeration is at
   `+0x224c`. `0x422910` sends through whichever link is set.
 
+### 4.1 Network link (re-read on 2026-11-27) [code]
+
+- **Socket.** `TClientSocket` in `ctNonBlocking` mode, Nagle left on. In manual
+  mode `0x421c48` just sets `Active`; in auto mode it first sends the UDP
+  discovery string and takes the address from the reply. `ClientSocketConnect`
+  (`0x45cd7c`) only logs; nothing is written to the socket before `0x10`.
+- **Connect.** The scan form's timer sees the socket connected, arms a 2 s
+  watchdog and, 100 ms later, `0x423e3c` creates the NET link object
+  (`0x40c114`, vtable `0x7684f0`), sets the reply timeout to 4000 ms and 3
+  retries, and sends `0x10`. The `0x10` reply handler (`0x4244ec`) sends
+  `0x13` and sets 5000 ms and 1 retry. The identity handler sets 1000 ms.
+- **Link object.** A thread (`0x40be44`) waits on three events (bytes
+  received, frame to send, stop) with the reply timeout. A frame goes out
+  through `0x422070`, which writes exactly the frame (`SendBuf`, length =
+  frame length) and keeps a copy for resends. The same frame builder
+  (`0x412d34`) serves every link: `10 02 00 dev len cmd data 10 03 xor`.
+  The receive path (`0x40bdbc`) copies the bytes of one socket read, the
+  parser ends the request in flight on any complete frame and sends the next
+  queued one at once (`0x40ce7c`). The dispatcher has no case for `0x02`.
+- **Queue** (`0x40ccc0`). With nothing in flight a frame is sent at once.
+  Otherwise it is appended, or replaces the last queued frame when that one
+  has the same command byte (unless the caller asks to always append, as
+  the handshake does).
+- **Idle keepalive** (`0x40c428`): a 2000 ms `TTimer` restarted on every
+  send. When it fires with nothing queued or in flight, it sends `0x12` and
+  sets the reply timeout to 5000 ms for good.
+- **Lost reply.** After the retries the thread posts `WM_USER+0x151` with the
+  command byte. Its handler (`0x422a7c`) closes the link, sets the socket
+  inactive (`0x424014`) and shows the scan dialog again: *Link Broken*. The
+  editor never carries on without a reply.
+- **Short reads.** A socket read of 5 bytes or fewer makes `ClientSocketRead`
+  (`0x45ce78`) send the last frame again (`NET RW` in the log).
+- *Setting ID/IP* (`0x409cd0`) changes the device ID and the address **the
+  editor** connects to (it reopens the socket). It sends nothing that would
+  configure the Ethernet module.
+
 ## 5. Function address map (for further reverse engineering)
 
 | Address | Role |

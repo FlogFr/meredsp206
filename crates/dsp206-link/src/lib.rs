@@ -50,6 +50,10 @@ pub struct LinkConfig {
     pub meter_interval: Duration,
     /// Consecutive unanswered requests before the link is reported silent.
     pub silent_after: u32,
+    /// Idle time after which `0x12` is sent, as the original editor does
+    /// (2 s). The DSP drops a session after 5–8 s without a frame and then
+    /// answers only `0x10` (connection.md §5). `None` sends nothing.
+    pub keepalive: Option<Duration>,
 }
 
 impl Default for LinkConfig {
@@ -65,6 +69,7 @@ impl Default for LinkConfig {
             gap: Duration::ZERO,
             meter_interval: Duration::from_millis(300),
             silent_after: 3,
+            keepalive: Some(Duration::from_secs(2)),
         }
     }
 }

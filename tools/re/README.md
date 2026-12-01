@@ -47,3 +47,8 @@ venv/bin/python -I tools/re/emu_parse.py dsp206.exe 419d8b 41aaab 3c6 2 950
 `captures/*.json` holds frames exchanged with a real unit (hex strings). They
 serve as test vectors for `dsp206-proto`. `link-*` are network sessions,
 `usb-*` USB sessions; `usb-03` also keeps each raw 64-byte input report.
+`link-24` and `link-25` also list the IP identification of every packet the
+Ethernet module sent the PC (`module_ip_id`), the input of the hidden-traffic
+analysis in `claude/docs/connection.md` §4. `link-26` (idle session drop) and `link-27`
+(user-approved setters with read-back) come from the unit cabled straight to
+the PC (`claude/docs/connection.md` §5).

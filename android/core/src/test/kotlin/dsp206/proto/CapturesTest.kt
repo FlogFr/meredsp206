@@ -1,6 +1,7 @@
 package dsp206.proto
 
 import dsp206.capture
+import dsp206.captureTimes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -218,5 +219,62 @@ class CapturesTest {
         val masks = replies("usb-03-mute-out6").filterIsInstance<Reply.ProgramPage>().filter { it.page == 17 }
             .map { it.data.u16(0x382 - 850) }
         assertEquals(listOf(0x0000, 0x0020, 0x0000), masks)
+    }
+
+    @Test
+    fun directCableSessionDropsAfter5To8SOfIdle() {
+        // 0x13 after 3 and 5 s of idle is answered, after 8 and 12 s it is not;
+        // 0x10 opens the session again (connection.md §5).
+        val all = capture("link-26-direct-idle")
+        val times = captureTimes("link-26-direct-idle")
+        assertEquals(all.size, times.size)
+        val identify = all.indices.filter { all[it].dir == "tx" && all[it].bytes[5].toInt() == 0x13 }.map {
+            Math.round(times[it] - times[it - 1]).toInt() to (all.getOrNull(it + 1)?.dir == "rx")
+        }
+        assertEquals(listOf(0 to true, 3 to true, 5 to true, 8 to false, 13 to false, 0 to true), identify)
+        val connects = all.indices.filter { all[it].dir == "tx" && all[it].bytes[5].toInt() == 0x10 }.map { all[it + 1].dir == "rx" }
+        assertEquals(listOf(true, true), connects)
+    }
+
+    @Test
+    fun directCableSettersReadBackAsApplied() {
+        // Each full read equals the previous one with the setters sent in between
+        // applied by our model; the last read (after the restore) equals the first.
+        val all = capture("link-27-direct-features")
+        val reads = mutableListOf<Pair<List<Request>, Program>>()
+        var sent = mutableListOf<Request>()
+        var asm = ProgramAssembler()
+        for ((i, c) in all.withIndex()) {
+            val f = Frame.decode(c.bytes)
+            if (c.dir == "tx") {
+                // One request in flight: every request but 0x11 got its reply.
+                if (f.cmd != 0x11) assertEquals("rx", all[i + 1].dir, "frame $i unanswered")
+                Request.parse(f.cmd, f.data)?.takeIf { it.isWrite }?.let { sent += it }
+            } else {
+                val r = Reply.parse(f)
+                if (r is Reply.ProgramPage) {
+                    asm.insert(r.page, r.data)
+                    asm.program()?.let {
+                        reads += sent to it
+                        sent = mutableListOf()
+                        asm = ProgramAssembler()
+                    }
+                }
+            }
+        }
+        assertEquals(17, reads.size, "first read, 15 setters, restore")
+        assertTrue(reads[0].first.isEmpty())
+        for (k in 1 until reads.size) {
+            val want = reads[k - 1].second.copy()
+            reads[k].first.forEach { want.apply(it) }
+            assertEquals(want, reads[k].second, "after ${reads[k].first}")
+        }
+        assertEquals(22, reads[16].first.size)
+        assertEquals(reads[0].second, reads[16].second)
+        // 0x12 (end of read, idle keepalive) is acknowledged over TCP as over USB.
+        val keepalives = all.indices.count {
+            all[it].dir == "tx" && all[it].bytes[5].toInt() == 0x12 && all[it + 1].bytes[5].toInt() == 0x01
+        }
+        assertTrue(keepalives >= 20, "$keepalives")
     }
 }

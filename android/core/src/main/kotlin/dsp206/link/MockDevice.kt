@@ -38,6 +38,11 @@ data class MockOptions(
     val presetDelayMs: Long = 0,
     /** Reply latency of every frame (the unit answers USB requests in about 10 ms). */
     val latencyMs: Long = 0,
+    /**
+     * Drop the session after this long without a frame, then answer only
+     * `0x10`, like the real unit (connection.md §5). `null` = never.
+     */
+    val sessionTimeoutMs: Long? = null,
 )
 
 /** Everything the simulated device remembers. Lock the device to read or change it. */
@@ -58,6 +63,8 @@ class MockState {
 class MockDevice(private val options: MockOptions = MockOptions(), private val deviceId: Int = 1) {
     private val state = MockState()
     private val started = System.nanoTime()
+    private var lastFrame = started
+    private var sessionOpen = true
 
     /** Inspect or change the simulated state. */
     fun <T> state(block: MockState.() -> T): T = synchronized(state) { state.block() }
@@ -66,6 +73,14 @@ class MockDevice(private val options: MockOptions = MockOptions(), private val d
     fun handle(frame: Frame): Frame? = synchronized(state) {
         val req = Request.parse(frame.cmd, frame.data) ?: return null
         state.received += req
+        val now = System.nanoTime()
+        if (options.sessionTimeoutMs?.let { now - lastFrame > it * 1_000_000 } == true) sessionOpen = false
+        lastFrame = now
+        if (req == Request.Connect) {
+            sessionOpen = true
+        } else if (!sessionOpen) {
+            return null
+        }
         if (state.naksSent < options.nakFirst) {
             state.naksSent++
             return reply(Codes.NAK, Bytes.EMPTY)

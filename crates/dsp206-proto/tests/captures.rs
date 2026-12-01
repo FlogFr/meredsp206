@@ -7,7 +7,7 @@
 use dsp206_proto::command::{Reply, READ_ONLY_CODES};
 use dsp206_proto::program::{name_text, Program, ProgramAssembler};
 use dsp206_proto::units::{eq_gain_db, gain_db, q_value, threshold_db, time_ms};
-use dsp206_proto::{hid, Frame, FrameDecoder};
+use dsp206_proto::{hid, Frame, FrameDecoder, Request};
 
 const CAPTURES: [(&str, &str); 2] = [
     (
@@ -31,6 +31,17 @@ const USB_AFTER_STORE: &str =
 /// Read-only, after stores into U01, U02, U19 and U20.
 const USB_STORED: &str = include_str!("../../../tools/re/captures/usb-05-stored-presets.json");
 const USB_CURRENT_NAME: &str = include_str!("../../../tools/re/captures/usb-06-current-name.json");
+
+/// LAN sessions of 2026-11-27, read-only, with the module's IP identification
+/// counter (connection.md §4). 24 holds the user's presets.
+const LAN_FULL_READ: &str = include_str!("../../../tools/re/captures/link-24-full-read.json");
+const LAN_MODULE_TRAFFIC: &str =
+    include_str!("../../../tools/re/captures/link-25-module-traffic.json");
+
+/// Unit cabled straight to the PC (connection.md §5).
+const DIRECT_IDLE: &str = include_str!("../../../tools/re/captures/link-26-direct-idle.json");
+const DIRECT_FEATURES: &str =
+    include_str!("../../../tools/re/captures/link-27-direct-features.json");
 
 /// `(direction, bytes)` of every frame, without a JSON dependency.
 fn frames(json: &str) -> Vec<(String, Vec<u8>)> {
@@ -359,6 +370,57 @@ fn preset_names_and_slots_count_u01_from_zero() {
 }
 
 #[test]
+fn lan_sessions_are_read_only_and_well_formed() {
+    for (name, json) in [("link-24", LAN_FULL_READ), ("link-25", LAN_MODULE_TRAFFIC)] {
+        let all = frames(json);
+        assert!(all.len() >= 15, "{name}: too few frames parsed");
+        for (dir, bytes) in all {
+            let f = Frame::decode(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
+            if dir == "tx" {
+                assert_eq!((f.src, f.dst), (0, 1), "{name}");
+                assert!(READ_ONLY_CODES.contains(&f.cmd), "{name}: {:#04x}", f.cmd);
+            } else {
+                assert_eq!((f.src, f.dst), (1, 0), "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn lan_read_finds_the_running_preset_among_the_stored_ones() {
+    // The unit ran U04 "One Stack Only", shown on its display. U01-U04 and
+    // U19-U20 (stored on 2026-11-15, usb-05) hold user programs. The names
+    // come back as U numbers (wire index + 1).
+    let r = replies(LAN_FULL_READ);
+    assert!(r.contains(&Reply::CurrentPreset(4)));
+    let slots = r
+        .iter()
+        .find_map(|r| match r {
+            Reply::PresetSlots(v) => Some(v.clone()),
+            _ => None,
+        })
+        .unwrap();
+    let used: Vec<usize> = (0..20).filter(|&i| slots[i] == 0xff).collect();
+    assert_eq!(used, [0, 1, 2, 3, 18, 19]);
+    assert!(slots.iter().all(|b| *b == 0 || *b == 0xff));
+    for (index, name) in [
+        (1, "Full Stacks"),
+        (2, "Test Muted"),
+        (3, "Without Subs"),
+        (4, "One Stack Only"),
+        (5, "Default Preset"),
+    ] {
+        assert!(
+            r.contains(&Reply::PresetName {
+                index,
+                name: name.into()
+            }),
+            "U{index:02} {name}"
+        );
+    }
+}
+
+#[test]
 fn end_of_transfer_is_acknowledged() {
     // 0x12 got `10 02 01 00 01 01 10 03 00` over USB (protocol.md §4.1).
     let all = frames(USB_FULL_READ);
@@ -409,4 +471,103 @@ fn usb_mute_out6_reads_back_in_the_output_mute_mask() {
     let mask = |data: &Vec<u8>| u16::from_le_bytes([data[0x382 - 850], data[0x382 - 850 + 1]]);
     let masks: Vec<u16> = pages.iter().map(mask).collect();
     assert_eq!(masks, [0x0000, 0x0020, 0x0000]);
+}
+
+/// `(time, direction, frame)` of every frame of a capture.
+fn timed_frames(json: &str) -> Vec<(f64, String, Frame)> {
+    let times: Vec<f64> = json.lines().filter_map(|l| field_number(l, "t")).collect();
+    let all = frames(json);
+    assert_eq!(times.len(), all.len());
+    times
+        .into_iter()
+        .zip(all)
+        .map(|(t, (dir, bytes))| (t, dir, Frame::decode(&bytes).unwrap()))
+        .collect()
+}
+
+fn field_number(line: &str, key: &str) -> Option<f64> {
+    let start = line.find(&format!("\"{key}\": "))? + key.len() + 4;
+    let rest = &line[start..];
+    let end = rest.find([',', '}'])?;
+    rest[..end].trim().parse().ok()
+}
+
+#[test]
+fn direct_cable_session_drops_after_5_to_8_s_of_idle() {
+    // 0x13 after 3 and 5 s of idle is answered, after 8 and 12 s it is not;
+    // 0x10 opens the session again (connection.md §5).
+    let all = timed_frames(DIRECT_IDLE);
+    let mut identify = Vec::new();
+    for (i, (t, dir, f)) in all.iter().enumerate() {
+        if dir == "tx" && f.cmd == 0x13 {
+            let idle = t - all[i - 1].0;
+            let answered = all.get(i + 1).is_some_and(|(_, d, _)| d == "rx");
+            identify.push(((idle + 0.5) as u32, answered));
+        }
+    }
+    assert_eq!(
+        identify,
+        [
+            (0, true),
+            (3, true),
+            (5, true),
+            (8, false),
+            (13, false),
+            (0, true)
+        ]
+    );
+    let connects: Vec<bool> = all
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, d, f))| d == "tx" && f.cmd == 0x10)
+        .map(|(i, _)| all[i + 1].1 == "rx")
+        .collect();
+    assert_eq!(connects, [true, true]);
+}
+
+#[test]
+fn direct_cable_setters_read_back_as_applied() {
+    // Each full read equals the previous one with the setters sent in between
+    // applied by our model; the last read (after the restore) equals the first.
+    let all = timed_frames(DIRECT_FEATURES);
+    let mut reads: Vec<(Vec<Request>, Program)> = Vec::new();
+    let mut sent = Vec::new();
+    let mut asm = ProgramAssembler::new();
+    for (i, (_, dir, f)) in all.iter().enumerate() {
+        if dir == "tx" {
+            // One request in flight: every request but 0x11 got its reply.
+            if f.cmd != 0x11 {
+                assert_eq!(all[i + 1].1, "rx", "frame {i} unanswered");
+            }
+            if let Some(req) = Request::parse(f.cmd, &f.data) {
+                if req.is_write() {
+                    sent.push(req);
+                }
+            }
+        } else if let Reply::ProgramPage { page, data } = Reply::parse(f) {
+            asm.insert(page, &data).unwrap();
+            if let Some(p) = asm.program() {
+                reads.push((std::mem::take(&mut sent), p));
+                asm = ProgramAssembler::new();
+            }
+        }
+    }
+    assert_eq!(reads.len(), 17, "first read, 15 setters, restore");
+    assert!(reads[0].0.is_empty());
+    for pair in reads.windows(2) {
+        let mut want = pair[0].1.clone();
+        for r in &pair[1].0 {
+            want.apply(r);
+        }
+        assert_eq!(want, pair[1].1, "after {:?}", pair[1].0);
+    }
+    assert_eq!(reads[16].0.len(), 22);
+    assert_eq!(reads[16].1, reads[0].1);
+    // 0x12 (end of read, idle keepalive) is acknowledged over TCP as over USB.
+    let keepalives = all
+        .iter()
+        .enumerate()
+        .filter(|(i, (_, d, f))| d == "tx" && f.cmd == 0x12 && all[i + 1].2.cmd == 0x01)
+        .count();
+    assert!(keepalives >= 20, "{keepalives}");
 }

@@ -15,12 +15,29 @@ The USB link (reverse engineered from the editor, protocol.md §1.2) works on th
 real unit: CLI and GTK app read everything, meters run for 30 s without a miss,
 and an approved Out6 mute/unmute was acknowledged (connection.md §3.2). The udev
 rule is installed on the dev machine. Open issue: over the network the real unit
-stops answering ~1–2 s after connect (connection.md); USB does not have it.
+stops answering ~1–2 s after connect; USB does not have it. On 2026-11-27 the
+cause was traced to the unit's Ethernet module (Microchip TCP/IP stack): from
+1–2 s after each TCP connect it sends ~24 packets/s to another host through
+the gateway, in ~45 s bursts that outlive the close, and the DSP stops
+answering meanwhile.
+The original editor's network link was re-read: same frames and pacing as
+ours, so no protocol change can fix it (connection.md §4).
+On 2026-12-01 the unit was cabled straight to the PC (`enp42s0`, NetworkManager
+profile "DSP 206 direct": `192.168.1.86/32`, route to `.101`, no gateway): no
+hidden traffic, and every request answered (connection.md §5). That session
+also found that the DSP drops a session after 5–8 s of idle and then answers
+only `0x10`. The link now sends the original editor's `0x12` keepalive after
+2 s of idle, and `0x10` after an unanswered request (Rust and Kotlin). A
+user-approved session over the cable checked 15 setter kinds on the muted
+Out5/Out6 against our model, then restored them (capture `link-27`). Discovery
+now broadcasts from every local address and names wired ports with no address.
+Still open: blocking the unit's Internet access in the box (connection.md §4.3),
+which would make the LAN usable too.
 Preset store/recall had `0x20`/`0x21` swapped until 2026-11-15, so "store U01"
 loaded U01 on the unit. Fixed from the original editor's state machine
 (protocol.md §4.2). Stores into U01, U02, U19 and U20 then worked on the unit, but
 the app read back the wrong name (`0x29` counts U01 from 0); fixed the same day,
-the corrected read-back is not yet tried on hardware.
+and the corrected read-back was confirmed over the cable on 2026-12-01.
 
 Android app (2026-11-17): first version written, see [claude/docs/android.md](claude/docs/android.md).
 `android/core` is a Kotlin port of `dsp206-proto`, `dsp206-link` and the GTK model,
@@ -94,7 +111,7 @@ pass against the simulated unit. Not yet tried on a phone or on the real unit.
 | `data/` | Desktop entry `org.meredsp206.Editor.desktop` and app icon `icons/hicolor/` (installed by `make install`) |
 | `tools/icon/` | `make_icons.py`: the app icon drawn once, written for Linux, Android and the Play Store |
 | `android/store/` | Google Play listing assets (512 px icon) |
-| `tools/probe/` | Read-only device dump tool (`dsp206_dump.py`) |
+| `tools/probe/` | Read-only device dump tool (`dsp206_dump.py`), Ethernet module traffic watch (`module_watch.py`) |
 | `tools/re/` | Reverse-engineering scripts and `captures/` (real frames, used as test vectors) |
 | `tools/tests/` | Python tests for the tools, the docs and the Rust ↔ Kotlin agreement |
 | `design/` | Target UI mockups (`*.png`), HTML sources (`src/`), `render.sh` |
@@ -118,8 +135,15 @@ pass against the simulated unit. Not yet tried on a phone or on the real unit.
   `0x29 [20]` is the current program name. `Request::GetPresetName(n)` takes
   the U number and does the shift.
 - Keep one long-lived connection, one request in flight, 800 ms timeout.
-  Over the network the device goes silent about 1–2 s after connect (not over
-  USB), see [claude/docs/connection.md](claude/docs/connection.md).
+  Through the router the device goes silent about 1–2 s after connect (not over
+  USB, not on a direct cable), see [claude/docs/connection.md](claude/docs/connection.md).
+  The module then sends hidden traffic, visible only as gaps in its IP ID counter.
+- The DSP drops a session after 5–8 s without a frame and then answers only
+  `0x10`: the link sends `0x12` after 2 s of idle (`LinkConfig::keepalive`).
+- The dev PC has Wi-Fi `wlp36s0` (192.168.1.48/24, default route) and
+  `enp42s0`, cabled straight to the unit since 2026-12-01 (192.168.1.86/32 and
+  a route to .101 only, profile "DSP 206 direct"). Capture on `enp42s0` (the
+  user is in the `wireshark` group, `dumpcap` works without root).
 
 ## Commands
 
@@ -149,4 +173,6 @@ Run the app: `cargo run -p dsp206-gtk -- --demo` (simulated unit), `-- --usb` or
 dependencies stay compatible with Rust 1.84.
 
 Read-only device dump (wait 60 s between runs):
-`python3 -I tools/probe/dsp206_dump.py -o dump.json`.
+`python3 -I tools/probe/dsp206_dump.py -o dump.json`. Hidden traffic of the
+Ethernet module during a read-only session (about 70 s, needs `dumpcap`):
+`python3 -I tools/probe/module_watch.py -o watch.json`.

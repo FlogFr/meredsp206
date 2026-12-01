@@ -36,6 +36,8 @@ struct Worker {
     inflight: Option<Inflight>,
     /// No frame is sent before this instant (`LinkConfig::gap`).
     ready_at: Instant,
+    /// When the last frame was sent, for the idle keepalive.
+    last_sent: Instant,
     decoder: FrameDecoder,
     assembler: ProgramAssembler,
     reading_program: bool,
@@ -62,6 +64,7 @@ pub(crate) fn run(
         reads: VecDeque::new(),
         inflight: None,
         ready_at: now,
+        last_sent: now,
         decoder: FrameDecoder::new(),
         assembler: ProgramAssembler::new(),
         reading_program: false,
@@ -159,6 +162,7 @@ impl Worker {
             outgoing: true,
             bytes: bytes.to_vec(),
         });
+        self.last_sent = Instant::now();
         self.io.send(bytes).map_err(|e| format!("send failed: {e}"))
     }
 
@@ -294,6 +298,11 @@ impl Worker {
             self.ready_at = now + self.cfg.gap;
             if expects_reply {
                 self.missed();
+                // A DSP that dropped the session answers only `0x10`
+                // (connection.md §5): open it again, once per silence.
+                if self.misses == 1 && inf.req != Request::Connect {
+                    self.writes.push_front(Request::Connect);
+                }
             }
             match inf.req {
                 Request::GetMeters => {}
@@ -313,6 +322,14 @@ impl Worker {
             {
                 self.last_meter = now;
                 Request::GetMeters
+            }
+            // Keep the DSP's session open while nothing else is sent.
+            None if self
+                .cfg
+                .keepalive
+                .is_some_and(|k| now.duration_since(self.last_sent) >= k) =>
+            {
+                Request::EndOfTransfer
             }
             None => return Ok(()),
         };

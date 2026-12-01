@@ -57,7 +57,8 @@ pub enum Request {
     GetCurrentPreset,
     GetLockState,
     GetMeters,
-    /// `0x12`, sent after a bulk read. Effect not confirmed.
+    /// `0x12`: end of a bulk read, and the idle keepalive that keeps the
+    /// DSP's session open (protocol.md §3.2). Acknowledged, no other effect seen.
     EndOfTransfer,
     // Presets and bulk transfer (§4.2)
     GetPresetSlots,

@@ -38,6 +38,9 @@ internal class Worker(
     private val reads = ArrayDeque<Request>()
     private var inflight: Inflight? = null
     private var readyAt = clock()
+
+    /** When the last frame was sent, for the idle keepalive. */
+    private var lastSent = clock()
     private val decoder = FrameDecoder()
     private var assembler = ProgramAssembler()
     private var readingProgram = false
@@ -125,6 +128,7 @@ internal class Worker(
 
     private fun write(bytes: ByteArray) {
         emit(Event.Trace(outgoing = true, bytes = Bytes.copyOf(bytes)))
+        lastSent = clock()
         try {
             io.send(bytes)
         } catch (e: IOException) {
@@ -236,7 +240,12 @@ internal class Worker(
             }
             inflight = null
             readyAt = now + cfg.gapMs
-            if (expectsReply) missed()
+            if (expectsReply) {
+                missed()
+                // A DSP that dropped the session answers only `0x10`
+                // (connection.md §5): open it again, once per silence.
+                if (misses == 1 && inf.req != Request.Connect) writes.addFirst(Request.Connect)
+            }
             when {
                 inf.req == Request.GetMeters -> {}
                 inf.req.isWrite -> emit(Event.Unconfirmed(inf.req))
@@ -245,11 +254,14 @@ internal class Worker(
             afterRequest(inf.req)
         }
         if (now < readyAt) return
-        val next = writes.pollFirst() ?: reads.pollFirst() ?: if (metering && now - lastMeter >= cfg.meterIntervalMs) {
-            lastMeter = now
-            Request.GetMeters
-        } else {
-            return
+        val next = writes.pollFirst() ?: reads.pollFirst() ?: when {
+            metering && now - lastMeter >= cfg.meterIntervalMs -> {
+                lastMeter = now
+                Request.GetMeters
+            }
+            // Keep the DSP's session open while nothing else is sent.
+            cfg.keepaliveMs?.let { now - lastSent >= it } == true -> Request.EndOfTransfer
+            else -> return
         }
         val bytes = frameBytes(next)
         write(bytes)

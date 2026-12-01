@@ -29,7 +29,10 @@ The LAN port is an Ethernet-to-UART bridge built on the Microchip TCP/IP stack
 
 - **Discovery**: send the ASCII string `Discovery: Who is out there?` followed by a
   NUL byte to UDP port **30303** (broadcast or unicast). The module answers from
-  port 30303 with its NetBIOS-style host name and part of its MAC address [live]:
+  port 30303 with its NetBIOS-style host name and part of its MAC address [live].
+  On a PC with several interfaces, send the broadcast from each local address:
+  from an unbound socket Linux sends it out of the default route's interface
+  only [live] (connection.md §5.1).
 
   ```
   "EHTERNET_COM   \r\n00-04-A3-C1\r\n1F\r\n"
@@ -44,7 +47,16 @@ The LAN port is an Ethernet-to-UART bridge built on the Microchip TCP/IP stack
   accepts a new TCP connection at once, but the DSP behind it often stops answering
   for roughly **45–90 s** [live]. Keep **one long-lived connection** and never
   reconnect in a loop. See [connection.md](connection.md).
-- The module advertises a 256-byte TCP receive window [live].
+- The module advertises a 256-byte TCP receive window and an MSS of 536, and
+  uses no TCP option [live]. It runs the Microchip TCP/IP stack (TTL 100,
+  Announce discovery, 1-byte keep-alive after 10 s idle) [live].
+- **Hidden traffic.** From 1–2 s after each TCP connect, the module sends
+  about 24 packets per second to another destination through the gateway, in
+  bursts of about 45 s that follow each other while a client is connected and
+  outlive the close. The DSP stops answering while it does [live]. See [connection.md §4](connection.md#4-the-modules-own-traffic-2026-11-27).
+  On a direct cable with no gateway there is none, and every request is
+  answered [live] (connection.md §5).
+- The module does not bridge UDP to the DSP [live].
 
 ### 1.2 USB HID
 
@@ -170,7 +182,10 @@ only after the matching reply arrives or a timeout expires [code].
 - **Idle keepalive.** The NET link restarts a 2000 ms timer (`+0x200`, handler
   `0x40c428`) on every send. When it fires with nothing queued or in flight, the
   app sends `0x12` and sets the reply timeout to 5000 ms. The timeout stays at
-  5000 ms afterwards (nothing sets it back) [code].
+  5000 ms afterwards (nothing sets it back) [code]. The DSP needs it: after
+  5–8 s without a frame it drops the session and answers nothing but `0x10`,
+  which opens it again [live] (connection.md §5). Our link sends `0x12` after
+  2 s of idle too, and `0x10` after an unanswered request.
 - After the `0x10` reply, the app sends `0x13` with a 5000 ms timeout and 1 retry.
   After a valid identity it sets 1000 ms and continues with `0x2c` (`0x4244ec`,
   `0x4245c8`) [code].
@@ -198,7 +213,7 @@ The device mirrors those fields in its current program.
 |---|---|---|---|---|
 | `0x10` | Connect | — | `0x10 [status]` (observed `0x19`) | [live] |
 | `0x11` | Disconnect | — | none | [live] |
-| `0x12` | End of bulk read; idle keepalive (section 3.2) | — | ACK `0x01` (over USB) | [live][code] |
+| `0x12` | End of bulk read; idle keepalive (section 3.2) | — | ACK `0x01` (over USB and TCP) | [live][code] |
 | `0x13` | Identify | — | `0x13` ASCII, e.g. `DSP206 V0105P` | [live] |
 | `0x14` | Get current preset number | — | `0x14 [n]` | [live] |
 | `0x2c` | Get lock / PTS state | — | `0x2c [6 bytes]`, observed `00 27 0f 00 00 00`; byte 0 ≠ 0 means locked | [live][guess] |
@@ -339,8 +354,9 @@ Payload: 38 bytes = 10 groups of 3 bytes, then 8 status bytes.
 
 ## 5. Open questions
 
-- Why the DSP stops answering after a burst or a reconnect over the network (see
-  [connection.md](connection.md)). It does not happen over USB (section 1.2).
+- What the module's hidden traffic is (section 1.1), why it stops the DSP's
+  replies, and which module setting starts it. It does not happen over USB
+  (section 1.2). Tests to run: [connection.md §4.3](connection.md#43-what-to-try-next).
 - Exact meaning of the `0x10` reply byte and the `0x2c` payload.
 - HPF/LPF bypass encoding. Global words `0x394` and `0x396` (see the memory map).
 - Write-path commands (`0x1a`, `0x25`, `0x19`, `0x28`, `0x23`, `0x04`) and the

@@ -399,3 +399,82 @@ fn gap_spaces_out_frames() {
         assert!(d >= Duration::from_millis(95), "frames only {d:?} apart");
     }
 }
+
+#[test]
+fn idle_link_keeps_the_session_open() {
+    // Like the real unit, the mock drops a session left idle (connection.md §5).
+    let mock = MockDevice::start(MockOptions {
+        session_timeout: Some(Duration::from_millis(300)),
+        ..MockOptions::default()
+    })
+    .unwrap();
+    let cfg = LinkConfig {
+        keepalive: Some(Duration::from_millis(100)),
+        ..fast()
+    };
+    let link = Link::connect(mock.addr(), cfg).unwrap();
+    link.send(Request::Connect);
+    std::thread::sleep(Duration::from_millis(800));
+    link.send(Request::Identify);
+    let events = collect(&link, Duration::from_secs(2), |e| {
+        matches!(e, Event::Identity(_))
+    });
+    assert!(events.contains(&Event::Identity("DSP206 V0105P".into())));
+    assert!(!events.iter().any(|e| matches!(e, Event::Timeout(_))));
+    let keepalives = mock
+        .state()
+        .received
+        .iter()
+        .filter(|r| **r == Request::EndOfTransfer)
+        .count();
+    assert!(keepalives >= 3, "only {keepalives} keepalives");
+}
+
+#[test]
+fn dropped_session_is_opened_again() {
+    let mock = MockDevice::start(MockOptions {
+        session_timeout: Some(Duration::from_millis(200)),
+        ..MockOptions::default()
+    })
+    .unwrap();
+    let cfg = LinkConfig {
+        keepalive: None,
+        ..fast()
+    };
+    let link = Link::connect(mock.addr(), cfg).unwrap();
+    link.send(Request::Connect);
+    wait_idle(&link);
+    std::thread::sleep(Duration::from_millis(400));
+    // The session is gone: Identify is ignored, then the link sends 0x10.
+    link.send(Request::Identify);
+    link.send(Request::GetCurrentPreset);
+    let events = collect(&link, Duration::from_secs(3), |e| {
+        matches!(e, Event::CurrentPreset(_))
+    });
+    assert!(events.contains(&Event::Timeout(Request::Identify)));
+    assert_eq!(events.last(), Some(&Event::CurrentPreset(0)));
+    let received = mock.state().received.clone();
+    let tail: Vec<Request> = received
+        .into_iter()
+        .skip_while(|r| *r != Request::Identify)
+        .collect();
+    let mut want = vec![Request::Identify; 1 + usize::from(fast().retries)];
+    want.extend([Request::Connect, Request::GetCurrentPreset]);
+    assert_eq!(tail, want);
+}
+
+#[test]
+fn keepalive_is_not_sent_while_metering() {
+    let mock = MockDevice::start(MockOptions::default()).unwrap();
+    let cfg = LinkConfig {
+        keepalive: Some(Duration::from_millis(100)),
+        ..fast()
+    };
+    let link = Link::connect(mock.addr(), cfg).unwrap();
+    link.set_metering(true);
+    std::thread::sleep(Duration::from_millis(500));
+    link.set_metering(false);
+    let st = mock.state();
+    assert!(st.received.contains(&Request::GetMeters));
+    assert!(!st.received.contains(&Request::EndOfTransfer));
+}
