@@ -50,10 +50,16 @@ Android app (2026-11-17): first version written, see [claude/docs/android.md](cl
 `android/core` is a Kotlin port of `dsp206-proto`, `dsp206-link` and the GTK model,
 tested on the JVM with the same captures; `android/app` is the Compose UI (device,
 mixer, channel editor, presets, log, demo). Builds, lint clean, Robolectric UI tests
-pass against the simulated unit. Not yet tried on a phone or on the real unit.
-Google Play (2026-12-01): the user's developer account is in verification. The
-feature graphic, listing texts (English, French) and `PRIVACY.md` are ready;
-next come the signed App Bundle and a 14-day closed test with 12 testers
+pass against the simulated unit. On 2026-12-01 the user ran it on their phone
+against the real unit over Wi-Fi, through a Netgear Nighthawk M1 router:
+discovery, connect, mixer mutes and the channel editor worked, and the edited
+demo video is `~/Videos/Mere DSP 206 Android - demo.mp4` (connection.md §6).
+USB OTG not tried yet.
+Google Play (2026-12-05): the user's developer account is verified. The
+feature graphic, listing texts (English, French) and `PRIVACY.md` are ready,
+and the upload key is `~/keys/meredsp206-upload.jks` (outside the repository).
+The signed App Bundle of 1.0.0 (`versionCode` 1) was built on the dev PC on
+2026-12-05, not uploaded yet; next comes a 14-day closed test with 12 testers
 (android.md §4).
 
 ## Working agreement (applies to every request)
@@ -124,7 +130,7 @@ next come the signed App Bundle and a 14-day closed test with 12 testers
 | `data/` | Desktop entry `org.meredsp206.Editor.desktop` and app icon `icons/hicolor/` (installed by `make install`) |
 | `tools/icon/` | `make_icons.py`: the app icon drawn once, written for Linux, Android and the Play Store (icon and feature graphic) |
 | `tools/release/` | `package_linux.py` (`.deb` and tarball from `target/release`) and the tarball's `install.sh` |
-| `android/store/` | Google Play listing assets: 512 px icon and 1024 × 500 feature graphic (both from `make icons`), `listing/<locale>/` texts |
+| `android/store/` | Google Play listing assets: 512 px icon and 1024 × 500 feature graphic (both from `make icons`), `listing/<locale>/` texts, `phone-screenshots/` (9:16 PNGs from the user's phone captures) |
 | `tools/probe/` | Read-only device dump tool (`dsp206_dump.py`), Ethernet module traffic watch (`module_watch.py`) |
 | `tools/re/` | Reverse-engineering scripts and `captures/` (real frames, used as test vectors) |
 | `tools/tests/` | Python tests for the tools, the docs and the Rust ↔ Kotlin agreement |
@@ -150,8 +156,9 @@ next come the signed App Bundle and a 14-day closed test with 12 testers
   `0x29 [20]` is the current program name. `Request::GetPresetName(n)` takes
   the U number and does the shift.
 - Keep one long-lived connection, one request in flight, 800 ms timeout.
-  Through the router the device goes silent about 1–2 s after connect (not over
-  USB, not on a direct cable), see [claude/docs/connection.md](claude/docs/connection.md).
+  Through the ISP box the device goes silent about 1–2 s after connect (not over
+  USB, not on a direct cable, not through the user's Nighthawk M1 router), see
+  [claude/docs/connection.md](claude/docs/connection.md).
   The module then sends hidden traffic, visible only as gaps in its IP ID counter.
 - The DSP drops a session after 5–8 s without a frame and then answers only
   `0x10`: the link sends `0x12` after 2 s of idle (`LinkConfig::keepalive`).
@@ -183,6 +190,14 @@ Android SDK in a cloud session: the `meredsp206` environment allows `dl.google.c
 `maven.google.com` and `gcp.mirrors.maven.org`. Install `platforms;android-37.0`
 and `build-tools;36.0.0` with `sdkmanager` (the user accepted the SDK licence on
 2026-11-17) and write `sdk.dir=...` to `android/local.properties`.
+
+Android SDK on the dev PC: `~/Android/Sdk` (command-line tools, platform 37,
+build-tools 36.0.0, platform-tools; installed and licence accepted with the
+user's approval on 2026-12-05). The dev PC has Java runtimes but no JDK, so run
+Gradle with `JAVA_HOME=/var/opt/pycharm-2025.3.3/jbr` until the user installs
+`openjdk-25-jdk-headless`. Release bundle:
+`cd android && ./gradlew :app:bundleRelease` (needs `android/keystore.properties`,
+which only the user writes).
 
 Run the app: `cargo run -p dsp206-gtk -- --demo` (simulated unit), `-- --usb` or
 `-- --connect 192.168.1.101`. CLI: `cargo run -p dsp206-cli -- help`

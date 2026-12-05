@@ -1,10 +1,12 @@
 """Google Play listing texts (android/store/listing/) and the privacy policy (PRIVACY.md)."""
 import pathlib
 import re
+import struct
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LISTING = ROOT / "android/store/listing"
+SCREENSHOTS = ROOT / "android/store/phone-screenshots"
 LOCALES = ("en-US", "fr-FR")
 # Play Console limits, in characters.
 LIMITS = {"title.txt": 30, "short_description.txt": 80, "full_description.txt": 4000}
@@ -43,6 +45,24 @@ class ListingTest(unittest.TestCase):
         for a, b in zip(en, fr):
             self.assertEqual(a.startswith("•"), b.startswith("•"))
             self.assertEqual(a == "", b == "")
+
+
+class PhoneScreenshotsTest(unittest.TestCase):
+    def test_screenshots_meet_the_play_rules(self):
+        shots = sorted(SCREENSHOTS.glob("*.png"))
+        # Play takes 2 to 8; 4 or more in 9:16 with sides of 1080 px or more
+        # also make the app eligible for promotion.
+        self.assertTrue(4 <= len(shots) <= 8, len(shots))
+        for shot in shots:
+            data = shot.read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", shot.name)
+            width, height, depth, color = struct.unpack(">IIBB", data[16:26])
+            # 24-bit PNG without alpha (colour type 2), long side at most
+            # 3840 px and at most twice the short side.
+            self.assertEqual((depth, color), (8, 2), shot.name)
+            self.assertTrue(1080 <= width <= height <= 3840, shot.name)
+            self.assertAlmostEqual(height / width, 16 / 9, delta=0.01, msg=shot.name)
+            self.assertLess(len(data), 8 * 1024 * 1024, shot.name)
 
 
 class PrivacyPolicyTest(unittest.TestCase):

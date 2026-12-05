@@ -327,3 +327,17 @@ Sessions at least 60 s apart unless noted.
 | D5 | `0x10 13`, 20 s idle, `0x10 13`, `0x13` every 2 s | 7 of 7 |
 | D6 | `0x13` after 3, 5, 8 and 12 s of idle, then `0x10 13` (`link-26`) | answered after 3 and 5 s, not after 8 and 12 s; `0x10` opened the session again |
 | D7 | user-approved feature session through the link worker (`link-27`) | 419 of 419; every setter read back as predicted; restore exact |
+
+## 6. Wi-Fi through a Netgear Nighthawk M1 (2026-12-01)
+
+The user ran the Android app on their phone over Wi-Fi, with the phone and the
+unit on a Netgear Nighthawk M1 router instead of the ISP box, and filmed it
+(the demo video, android.md §4.1). No capture was taken.
+
+- [live] Discovery found the unit at `192.168.1.101`, Connect read the
+  program, and the session kept working: mutes tapped on the Mixer screen 6 to
+  14 s after connecting changed the red LEDs of the unit's front panel, then
+  the channel editor opened on InA.
+- [guess] Either the M1 had no Internet access, or the module's hidden traffic
+  (section 4) does not start behind it. Not measured: `module_watch.py` from a
+  PC on the M1 would tell.

@@ -1,12 +1,16 @@
 # Android app
 
-Status (2026-11-17): **first version, not yet tried on a phone or on the real
-unit.** It builds (debug APK, release APK and App Bundle), its JVM tests and
-Robolectric UI tests pass, and Android lint is clean. Everything was checked
-against the simulated unit only. Since 2026-12-01 the debug APK of version
+Status (2026-12-01): **works on the user's phone against the real unit over
+Wi-Fi**, through a Netgear Nighthawk M1 router: discovery, connect, mixer
+mutes and the channel editor (connection.md §6). USB OTG is not tried yet. It
+builds (debug APK, release APK and App Bundle), its JVM tests and Robolectric
+UI tests pass, and Android lint is clean. Since 2026-12-01 the debug APK of version
 1.0.0 is attached to the GitHub release `v1.0` ([release.md](release.md)).
-Google Play (2026-12-01): the user's developer account is being verified; the
-listing assets (§4.1) and the privacy policy are ready; no bundle uploaded yet.
+Google Play (2026-12-05): the user's developer account is verified; the
+listing assets (§4.1) and the privacy policy are ready and the upload key
+exists (§4 step 1); the user wrote `keystore.properties` and the signed bundle
+of 1.0.0 (`versionCode` 1) was built on the dev PC on 2026-12-05. Not uploaded
+yet.
 
 The app controls a DSP 206 from an Android phone over Wi-Fi (the unit's
 Ethernet port on the same LAN) or over USB with an OTG adapter. The user's
@@ -67,7 +71,17 @@ implementations of the protocol. These keep them in step:
 ## 2. Build and test
 
 Requirements: JDK 17 or newer, the Android SDK with platform 37 and
-build-tools 36 (Android Studio installs them). Versions: Gradle 9.9.1 (wrapper),
+build-tools 36 (Android Studio installs them). A JRE is not enough: Debian's
+`openjdk-*-jre` packages have no `javac`, and Gradle then fails with "does not
+provide the required capabilities: [JAVA_COMPILER]". The dev PC had only JREs
+on 2026-12-05; install `openjdk-25-jdk-headless`, or point `JAVA_HOME` at
+another JDK (PyCharm's `/var/opt/pycharm-2025.3.3/jbr`, JDK 21, works). It had
+no Android SDK either: `android/local.properties` named `/home/flog/Android/Sdk`,
+which did not exist. It was installed there the same day from Google's
+command-line tools (`commandlinetools-linux-17093898_latest.zip`, SHA-1 checked
+against `repository2-3.xml`), then `sdkmanager "platforms;android-37.0"
+"build-tools;36.0.0" "platform-tools"`. Pass `--no-metrics` to `sdkmanager`:
+it collects usage metrics otherwise. Versions: Gradle 9.9.1 (wrapper),
 Android Gradle plugin 9.5.1 (built-in Kotlin), Kotlin 2.4.21, Compose BOM
 2026.09.00.
 
@@ -123,6 +137,7 @@ before each release.
 
 1. Create an upload key once and keep it outside the repository:
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
+   Done: the user's key is `~/keys/meredsp206-upload.jks` on the dev PC.
 2. Create `android/keystore.properties` (ignored by git) with `storeFile`,
    `storePassword`, `keyAlias`, `keyPassword`. `storeFile` is relative to
    `android/` or absolute.
@@ -151,12 +166,19 @@ before each release.
 | Feature graphic, 1024 × 500, no alpha | `feature-graphic.png` (from `make icons`; text kept off the centre, where Play draws the video's play button) |
 | App name, short and full description | `listing/<locale>/title.txt`, `short_description.txt`, `full_description.txt` (fastlane file names), `en-US` and `fr-FR` |
 | Privacy policy URL | `https://github.com/FlogFR/meredsp206/blob/main/PRIVACY.md` |
-| Video | the user's YouTube demo (public or unlisted, ads off) |
-| Phone screenshots | taken by the user on the phone in demo mode |
+| Video | the user's YouTube demo (public or unlisted, ads off); the edited cut of 2026-12-01 (35.9 s, no sound) is `~/Videos/Mere DSP 206 Android - demo.mp4` on the dev PC |
+| Phone screenshots | `phone-screenshots/*.png`, uploaded in file-name order: 7 of the user's Moto G86 captures (demo mode and their own program, 2026-11-17 and 2026-12-01) |
+
+The phone captures are 1220 × 2712, longer than Play's limit of twice the short
+side [guess: Play Console rule, not rechecked on 2026-12-05]. Each one has its
+status and navigation bars cut and its sides padded to 9:16 (1388 × 2467), the
+format Play wants for promotion:
+`magick IN -crop 1220x2467+0+110 +repage -background '#14140C' -gravity center -extent 1388x2467 -fill '#202018' -draw 'rectangle 0,2242 83,2466' -draw 'rectangle 1304,2242 1387,2466' -alpha off -strip PNG24:OUT`
+(the two rectangles extend the app's bottom bar into the padding).
 
 `tools/tests/test_store.py` checks the Play length limits, the app name, the
-non-affiliation notice and that `PRIVACY.md` lists every permission of the
-manifest. A new permission or any data leaving the phone means updating
+non-affiliation notice, the screenshot format and that `PRIVACY.md` lists
+every permission of the manifest. A new permission or any data leaving the phone means updating
 `PRIVACY.md` and the data safety form first.
 
 ### 4.2 App content answers
@@ -169,9 +191,9 @@ manifest. A new permission or any data leaving the phone means updating
 
 ## 5. Open points
 
-- Not yet run on a real phone, nor against the real unit over Wi-Fi or USB.
-- Over the network the unit stops answering after 1–2 s (connection.md). The
-  app shows it ("not answering") and keeps sending; it cannot fix it. USB OTG is
-  the workaround to try.
+- Not yet run against the real unit over USB OTG.
+- Through the ISP box the unit stops answering after 1–2 s (connection.md §4);
+  through a Nighthawk M1 router it kept answering (§6). The app shows a silence
+  ("not answering") and keeps sending; it cannot fix it.
 - Lock/PTS, test tone, device ID/IP setup and HPF/LPF bypass are not in the UI
   (as in the GTK app).
