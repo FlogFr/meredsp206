@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**meredsp206**: a native Linux app (Rust + GTK 4/libadwaita) to control a
+**meredsp206** (shown to users as *Mere DSP*): a native Linux app (Rust + GTK 4/libadwaita) to control a
 t.racks DSP 206 loudspeaker processor over USB or the LAN. It replaces the Windows-only
 *the t.racks DSP 206 Processor Editor V1.05*, whose protocol was reverse engineered
 for this project. An Android app (Kotlin + Jetpack Compose, `android/`) controls the
@@ -59,8 +59,12 @@ Google Play (2026-12-05): the user's developer account is verified. The
 feature graphic, listing texts (English, French) and `PRIVACY.md` are ready,
 and the upload key is `~/keys/meredsp206-upload.jks` (outside the repository).
 The signed App Bundle of 1.0.0 (`versionCode` 1) was built on the dev PC on
-2026-12-05, not uploaded yet; next comes a 14-day closed test with 12 testers
-(android.md §4).
+2026-12-05 and is in a 14-day closed test with 12 testers (android.md §4).
+Renamed "Mere DSP" (was "Mere DSP 206") on 2026-12-11, since the app could
+later drive other processors: visible name only, version 1.0.1 (`versionCode`
+2, Rust workspace too), not yet built, uploaded or released. The application
+ID `io.github.flogfr.meredsp206`, the Linux IDs, binary and package names and
+the repository name stay (android.md §4.3, checked by `tools/tests/test_store.py`).
 
 ## Working agreement (applies to every request)
 

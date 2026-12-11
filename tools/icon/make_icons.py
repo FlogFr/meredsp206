@@ -24,6 +24,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP_ID = "org.meredsp206.Editor"
+APP_NAME = "Mere DSP"  # the name users see, as in android/app/src/main/res/values/strings.xml
 
 # Palette.
 BG_TOP = "#3A5280"
@@ -191,7 +192,7 @@ def feature_graphic_svg():
 {svg_motif()}
   </g>
   <g font-family="{FONT}">
-    <text x="72" y="200" font-size="76" font-weight="800" fill="#FFFFFF">Mere DSP 206</text>
+    <text x="72" y="200" font-size="76" font-weight="800" fill="#FFFFFF">{APP_NAME}</text>
     <text x="72" y="262" font-size="34" font-weight="600" fill="{CURVE}">2 in · 6 out</text>
     <text x="72" y="318" font-size="28" fill="#C3CEE3">EQ · Crossover · Delay · Wi-Fi · USB</text>
   </g>

@@ -17,6 +17,8 @@ use crate::model::Model;
 use crate::ui::Ui;
 
 pub const APP_ID: &str = "org.meredsp206.Editor";
+/// The name users see (window, About dialog, desktop entry, Android app).
+pub const APP_NAME: &str = "Mere DSP";
 /// The Ethernet module needs time before it serves a new session
 /// (connection.md §2).
 pub const RECONNECT_DELAY: Duration = Duration::from_secs(60);

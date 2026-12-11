@@ -14,7 +14,7 @@ use dsp206_link::Health;
 use dsp206_proto::Program;
 use gtk::{gdk, gio, glib};
 
-use crate::app::{App, LinkKind};
+use crate::app::{App, LinkKind, APP_NAME};
 
 const CSS: &str = "
 .mute-on { background: @error_bg_color; color: @error_fg_color; }
@@ -279,7 +279,7 @@ pub fn build(application: &adw::Application, app: &Rc<App>) -> Ui {
 
     let window = adw::ApplicationWindow::builder()
         .application(application)
-        .title("meredsp206")
+        .title(APP_NAME)
         .default_width(1440)
         .default_height(900)
         .content(&toolbar)
@@ -331,10 +331,10 @@ pub fn build(application: &adw::Application, app: &Rc<App>) -> Ui {
     let w = window.clone();
     action(application, "about", &[], move || {
         let about = adw::AboutDialog::builder()
-            .application_name("meredsp206")
+            .application_name(APP_NAME)
             .application_icon("audio-card")
             .version(env!("CARGO_PKG_VERSION"))
-            .comments("Linux editor for the t.racks DSP 206 loudspeaker processor.\nNot affiliated with Thomann or the manufacturer.")
+            .comments("Linux editor for digital loudspeaker processors.\nSupports the t.racks DSP 206.\nNot affiliated with Thomann or the manufacturer.")
             .build();
         about.present(Some(&w));
     });

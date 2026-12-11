@@ -9,8 +9,10 @@ UI tests pass, and Android lint is clean. Since 2026-12-01 the debug APK of vers
 Google Play (2026-12-05): the user's developer account is verified; the
 listing assets (§4.1) and the privacy policy are ready and the upload key
 exists (§4 step 1); the user wrote `keystore.properties` and the signed bundle
-of 1.0.0 (`versionCode` 1) was built on the dev PC on 2026-12-05. Not uploaded
-yet.
+of 1.0.0 (`versionCode` 1) was built on the dev PC on 2026-12-05 and is in a
+closed test with 12 testers (the user, 2026-12-11).
+Renamed "Mere DSP" on 2026-12-11, version 1.0.1 (`versionCode` 2), not yet
+built or uploaded (§4.3).
 
 The app controls a DSP 206 from an Android phone over Wi-Fi (the unit's
 Ethernet port on the same LAN) or over USB with an OTG adapter. The user's
@@ -153,7 +155,7 @@ before each release.
    days in a row (Play Console help, checked 2026-12-01). Open testing does
    not count. Testers can use the demo mode.
 7. The application ID `io.github.flogfr.meredsp206` cannot change after the
-   first upload.
+   first upload. The visible name can (§4.3).
 8. Name and listing: say "for the t.racks DSP 206" but do not use the t.racks
    or Thomann names or logos as the app's name or icon, and state that the app
    is not affiliated with them.
@@ -188,6 +190,42 @@ every permission of the manifest. A new permission or any data leaving the phone
 - App access: everything works without an account (demo mode without a unit).
 - Target audience: 18 and over (keeps the app out of the Families rules).
 - Content rating questionnaire: a utility with no user content.
+
+### 4.3 Renaming to "Mere DSP" (2026-12-11)
+
+The user renamed the app from "Mere DSP 206" to "Mere DSP" during the closed
+test, because the app could later control other processors than the DSP 206.
+Only the visible name changed: the Android `app_name`, the GTK window title and
+About dialog (`APP_NAME` in `crates/dsp206-gtk/src/app.rs`), the desktop
+entry, the Play title and descriptions, the feature graphic and `PRIVACY.md`.
+Version 1.0.1, `versionCode` 2.
+
+Unchanged on purpose: the application ID `io.github.flogfr.meredsp206` (item
+7 above: a new ID would be a new app, without the testers, their 14 days or
+the listing), the Kotlin packages, the Linux app ID `org.meredsp206.Editor`,
+the binary and `.deb` package `meredsp206` (v1.0 installs upgrade in place),
+the repository name, and everything specific to the DSP 206 protocol (`dsp206`
+CLI, `dsp206-*` crates, `.dsp206` files, the "No DSP 206 ..." messages).
+`tools/tests/test_store.py` (`AppNameTest`) checks both.
+
+The 7 phone screenshots were not recaptured: the " 206" of their top-bar title
+was painted over with the bar colour `#14140C` (box x 400–540, y 40–120; the
+glyphs were at x 412–519, y 60–104, the subtitle starts at y 131). The renamed
+app draws "Mere DSP" with the same font at the same place, so the result is
+what 1.0.1 shows. The YouTube demo video still shows the old name.
+
+Play Console steps (the user's, in order):
+
+1. Build and upload the 1.0.1 bundle (`versionCode` 2) to the closed testing
+   track. Testers get it as an update of the same app; the launcher label
+   changes after the update.
+2. Main store listing, for English and French: app name "Mere DSP", full
+   description from `listing/<locale>/full_description.txt`, the new
+   `feature-graphic.png` and the 7 screenshots. The listing change goes
+   through review [guess: review delay not measured].
+3. The closed test keeps running: the 14 days count opted-in testers, and
+   neither a new release nor a listing edit opts them out [guess: from the
+   Play Console help as read on 2026-12-01, not rechecked].
 
 ## 5. Open points
 

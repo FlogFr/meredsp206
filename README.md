@@ -1,7 +1,8 @@
-# meredsp206
+# Mere DSP
 
-A native Linux editor for the **t.racks DSP 206** loudspeaker processor (2 in /
-6 out), controlled over USB or the local network. It aims to cover every feature
+**Mere DSP** (`meredsp206`) is a native Linux editor for digital loudspeaker
+processors. It currently supports the **t.racks DSP 206** (2 in / 6 out),
+controlled over USB or the local network. It aims to cover every feature
 of the Windows-only *the t.racks DSP 206 Processor Editor V1.05*, with a
 cleaner, faster interface. An **Android app** controls the same unit from a
 phone, over Wi-Fi or USB OTG (see [Android app](#android-app)).
@@ -63,7 +64,7 @@ sudo apt install ./meredsp206_1.0.0_amd64.deb
 ```
 
 The `./` matters: it tells `apt` to install the local file, and it pulls in
-GTK 4 and libadwaita if they are missing. This installs the app *Mere DSP 206*
+GTK 4 and libadwaita if they are missing. This installs the app *Mere DSP*
 (command `meredsp206`), the command-line tool `dsp206`, the desktop entry, the
 icon and the udev rule that gives your user access to the unit over USB.
 Unplug and replug the unit once if it was already connected.
@@ -183,7 +184,7 @@ sudo make install PREFIX=/usr/local
 ```
 
 This installs both binaries (`meredsp206`, `dsp206`), the desktop entry
-*Mere DSP 206* and its icon, so the app appears in the GNOME application grid.
+*Mere DSP* and its icon, so the app appears in the GNOME application grid.
 Remove them with `sudo make uninstall PREFIX=/usr/local`. Packagers can set
 `DESTDIR`. `make dist-linux` and `make dist-android` build the release packages
 (see [claude/docs/release.md](claude/docs/release.md)).
@@ -193,7 +194,7 @@ Remove them with `sudo make uninstall PREFIX=/usr/local`. Packagers can set
 1. Plug the DSP 206 into a USB port (see *USB access*), straight into the
    computer's Ethernet port (see *Direct network cable*), or into the same
    network as your computer.
-2. Start *Mere DSP 206* from the application menu, or `meredsp206` in a
+2. Start *Mere DSP* from the application menu, or `meredsp206` in a
    terminal (add `--usb` to connect over USB at once, `--connect IP` for the
    network, or `--demo` for a simulated unit). From a source checkout, run
    `cargo run -p dsp206-gtk --` with the same options. On the *Device* page,

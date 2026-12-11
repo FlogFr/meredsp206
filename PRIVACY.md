@@ -1,10 +1,10 @@
 # Privacy policy
 
-This policy covers the **Mere DSP 206** Android app
+This policy covers the **Mere DSP** Android app
 (`io.github.flogfr.meredsp206`), published on Google Play by FlogFR, and the
 `meredsp206` and `dsp206` Linux programs from the same project.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-11.
 
 ## Summary
 

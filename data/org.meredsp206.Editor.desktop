@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Mere DSP 206
+Name=Mere DSP
 GenericName=Loudspeaker Processor Editor
 Comment=Control a t.racks DSP 206 loudspeaker processor over USB or the network
 Exec=meredsp206

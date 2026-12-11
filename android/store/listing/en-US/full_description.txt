@@ -1,4 +1,4 @@
-Mere DSP 206 is an independent editor for the t.racks DSP 206 loudspeaker processor (2 inputs, 6 outputs). Set up your speakers from your phone, at the mixing desk or next to the rack.
+Mere DSP is an independent editor for digital loudspeaker processors. It currently supports the t.racks DSP 206 (2 inputs, 6 outputs). Set up your speakers from your phone, at the mixing desk or next to the rack.
 
 CONNECT
 • USB: plug the unit into the phone with a USB OTG adapter.
@@ -22,4 +22,4 @@ GOOD TO KNOW
 • No account, no ads, no data collected.
 • Open source: https://github.com/FlogFR/meredsp206
 
-Mere DSP 206 is not affiliated with, endorsed by or sponsored by Thomann or the maker of the DSP 206. t.racks is a trademark of its owner.
+Mere DSP is not affiliated with, endorsed by or sponsored by Thomann or the maker of the DSP 206. t.racks is a trademark of its owner.

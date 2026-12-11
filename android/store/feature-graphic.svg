@@ -41,7 +41,7 @@
     <path d="M86,86 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" fill="url(#bar)"/>
   </g>
   <g font-family="'Adwaita Sans', Cantarell, 'DejaVu Sans', sans-serif">
-    <text x="72" y="200" font-size="76" font-weight="800" fill="#FFFFFF">Mere DSP 206</text>
+    <text x="72" y="200" font-size="76" font-weight="800" fill="#FFFFFF">Mere DSP</text>
     <text x="72" y="262" font-size="34" font-weight="600" fill="#6FD6FF">2 in · 6 out</text>
     <text x="72" y="318" font-size="28" fill="#C3CEE3">EQ · Crossover · Delay · Wi-Fi · USB</text>
   </g>

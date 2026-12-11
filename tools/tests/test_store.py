@@ -1,4 +1,4 @@
-"""Google Play listing texts (android/store/listing/) and the privacy policy (PRIVACY.md)."""
+"""Google Play listing texts (android/store/listing/), the app name and the privacy policy (PRIVACY.md)."""
 import pathlib
 import re
 import struct
@@ -45,6 +45,59 @@ class ListingTest(unittest.TestCase):
         for a, b in zip(en, fr):
             self.assertEqual(a.startswith("•"), b.startswith("•"))
             self.assertEqual(a == "", b == "")
+
+
+class AppNameTest(unittest.TestCase):
+    """One name wherever users see it; the identifiers behind it never change.
+
+    The app was renamed from "Mere DSP 206" to "Mere DSP" on 2026-12-11
+    (android.md section 4.3), during the closed test.
+    """
+
+    NAME = "Mere DSP"
+
+    def test_every_visible_place_uses_the_same_name(self):
+        strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text()
+        self.assertIn(f'<string name="app_name" translatable="false">{self.NAME}</string>', strings)
+        desktop = (ROOT / "data/org.meredsp206.Editor.desktop").read_text()
+        self.assertIn(f"\nName={self.NAME}\n", desktop)
+        gtk = (ROOT / "crates/dsp206-gtk/src/app.rs").read_text()
+        self.assertIn(f'pub const APP_NAME: &str = "{self.NAME}";', gtk)
+        ui = (ROOT / "crates/dsp206-gtk/src/ui/mod.rs").read_text()
+        self.assertIn(".title(APP_NAME)", ui)
+        self.assertIn(".application_name(APP_NAME)", ui)
+        icons = (ROOT / "tools/icon/make_icons.py").read_text()
+        self.assertIn(f'APP_NAME = "{self.NAME}"', icons)
+        graphic = (ROOT / "android/store/feature-graphic.svg").read_text()
+        self.assertIn(f">{self.NAME}</text>", graphic)
+        self.assertIn(f"**{self.NAME}**", (ROOT / "PRIVACY.md").read_text())
+        for locale in LOCALES:
+            self.assertEqual(listing(locale, "title.txt"), self.NAME)
+            self.assertTrue(listing(locale, "full_description.txt").startswith(f"{self.NAME} "), locale)
+
+    def test_the_old_name_is_gone_from_what_users_see(self):
+        visible = [
+            "android/app/src/main/res/values/strings.xml",
+            "android/app/src/main/res/values-fr/strings.xml",
+            "data/org.meredsp206.Editor.desktop",
+            "crates/dsp206-gtk/src/ui/mod.rs",
+            "tools/icon/make_icons.py",
+            "android/store/feature-graphic.svg",
+            "PRIVACY.md",
+            "README.md",
+        ] + [f"android/store/listing/{locale}/{name}" for locale in LOCALES for name in LIMITS]
+        for rel in visible:
+            self.assertNotIn("Mere DSP 206", (ROOT / rel).read_text(encoding="utf-8"), rel)
+
+    def test_identifiers_are_unchanged(self):
+        # Google Play ties the listing, the closed-test testers and every
+        # update to the application ID: it can never change. The Linux app ID,
+        # binary and package name stay too, so v1.0 installs upgrade in place.
+        gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        self.assertIn('applicationId = "io.github.flogfr.meredsp206"', gradle)
+        self.assertIn('pub const APP_ID: &str = "org.meredsp206.Editor";', (ROOT / "crates/dsp206-gtk/src/app.rs").read_text())
+        self.assertIn('name = "meredsp206"', (ROOT / "crates/dsp206-gtk/Cargo.toml").read_text())
+        self.assertIn('PACKAGE = "meredsp206"', (ROOT / "tools/release/package_linux.py").read_text())
 
 
 class PhoneScreenshotsTest(unittest.TestCase):

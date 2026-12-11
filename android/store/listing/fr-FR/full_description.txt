@@ -1,4 +1,4 @@
-Mere DSP 206 est un éditeur indépendant pour le processeur d'enceintes t.racks DSP 206 (2 entrées, 6 sorties). Réglez votre système depuis votre téléphone, à la console ou à côté du rack.
+Mere DSP est un éditeur indépendant pour processeurs d'enceintes numériques. Il pilote pour l'instant le t.racks DSP 206 (2 entrées, 6 sorties). Réglez votre système depuis votre téléphone, à la console ou à côté du rack.
 
 CONNEXION
 • USB : branchez le processeur au téléphone avec un adaptateur USB OTG.
@@ -22,4 +22,4 @@ BON À SAVOIR
 • Pas de compte, pas de publicité, aucune donnée collectée.
 • Code source ouvert : https://github.com/FlogFR/meredsp206
 
-Mere DSP 206 n'est ni affilié à Thomann ni au fabricant du DSP 206, ni approuvé ou sponsorisé par eux. t.racks est une marque de son propriétaire.
+Mere DSP n'est ni affilié à Thomann ni au fabricant du DSP 206, ni approuvé ou sponsorisé par eux. t.racks est une marque de son propriétaire.
